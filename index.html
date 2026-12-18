@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Concert DØPELYM 3D — Live</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #090605;
+      font-family: 'Inter', sans-serif; color: #fff;
+      touch-action: none;
+    }
+    #scene-wrap { position: fixed; inset: 0; z-index: 1; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .glass {
+      background: rgba(15, 10, 8, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(251, 146, 60, 0.28);
+    }
+    .fire-btn {
+      background: linear-gradient(135deg, #ea580c, #dc2626);
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45);
+    }
+    .std-btn {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.55);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <!-- Conteneur 3D plein écran -->
+  <div id="scene-wrap"></div>
+  <!-- Interface superposée ultra-dégagée (la scène reste bien visible) -->
+  <div id="hud" class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2.5">
+    <!-- Bandeau haut minimal (sans date) -->
+    <div class="flex items-start justify-between gap-2">
+      <div class="glass rounded-xl px-2.5 py-1.5 pointer-events-auto">
+        <div class="text-xs font-black leading-tight text-white">DØPELYM <span class="text-orange-400">LIVE</span></div>
+      </div>
+
+      <div class="flex flex-col items-end gap-1.5 pointer-events-auto">
+        <div class="flex items-center gap-1.5">
+          <div class="glass rounded-lg px-2 py-1 text-center">
+            <div class="text-[8px] text-slate-300 uppercase font-bold">Entrés</div>
+            <div id="stat-in" class="text-xs font-black text-emerald-400 leading-none">0</div>
+          </div>
+          <div class="glass rounded-lg px-2 py-1 text-center">
+            <div class="text-[8px] text-slate-300 uppercase font-bold">File</div>
+            <div id="stat-queue" class="text-xs font-black text-amber-300 leading-none">0</div>
+          </div>
+          <button id="btn-toggle-hud" class="glass rounded-lg px-2 py-1.5 text-xs font-bold text-white active:scale-95">👁️</button>
+        </div>
+
+        <!-- Petit lecteur repliable visible même si la liste est fermée -->
+        <div id="mini-player" class="hidden glass rounded-xl px-2.5 py-1.5 flex items-center gap-2 max-w-[190px]">
+          <button id="mini-play-pause" class="text-xs font-bold text-emerald-300">⏸️</button>
+          <div id="mini-track-name" class="text-[10px] font-semibold text-white truncate flex-1">Aucune piste</div>
+          <button id="mini-open-list" class="text-[10px] font-bold text-sky-300">Liste</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bulle compacte Gros Bras / Chrono 10s -->
+    <div id="toast-wrap" class="flex justify-center mt-1">
+      <div id="bouncer-msg" class="glass rounded-xl px-3 py-1.5 text-center text-[11px] font-semibold text-amber-50 max-w-xs shadow-lg">
+        Prêt ! 5🌸 Standard • 10🌸 VIP • 20🌸 VVIP
+      </div>
+    </div>
+
+    <!-- Barre du bas ultra-compacte (Menu repliable par défaut) -->
+    <div id="controls-bottom" class="flex flex-col gap-2 mt-auto">
+      <!-- Panneau des contrôles (replié au démarrage pour ne rien cacher) -->
+      <div id="drawer-panel" class="hidden glass rounded-2xl p-2.5 pointer-events-auto max-w-md mx-auto w-full flex flex-col gap-2">
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-std" class="std-btn rounded-xl py-2 px-1 text-center active:scale-95 transition">
+            <div class="text-[9px] font-bold uppercase text-slate-200">Standard • 5🌸</div>
+            <div class="text-[11px] font-black text-white">5 000 F</div>
+          </button>
+          <button id="btn-vip" class="fire-btn rounded-xl py-2 px-1 text-center active:scale-95 transition">
+            <div class="text-[9px] font-bold uppercase text-orange-100">VIP • 10🌸</div>
+            <div class="text-[11px] font-black text-white">10 000 F</div>
+          </button>
+          <button id="btn-vvip" class="gold-btn rounded-xl py-2 px-1 text-center active:scale-95 transition">
+            <div class="text-[9px] font-bold uppercase text-amber-100">VVIP • 20🌸</div>
+            <div class="text-[11px] font-black text-white">15 000 F</div>
+          </button>
+        </div>
+        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+          <button id="btn-open-msg" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-white active:scale-95">💬 Comment</button>
+          <button id="btn-refuse" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-rose-300 active:scale-95">✋ Rejet (2🌸)</button>
+          <button id="btn-artist-talk" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-amber-300 active:scale-95">🎤 Artiste</button>
+          <button id="btn-open-music" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-sky-300 active:scale-95">🎵 Sons/ZIP</button>
+          <button id="btn-dj-fx" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-fuchsia-300 active:scale-95">🎛️ DJ FX</button>
+          <button id="btn-zoom-in" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-white active:scale-95">＋</button>
+          <button id="btn-zoom-out" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-white active:scale-95">－</button>
+        </div>
+      </div>
+
+      <!-- Ligne principale toujours visible : fine et dégagée -->
+      <div class="flex items-center justify-between gap-2 pointer-events-auto max-w-md mx-auto w-full">
+        <button id="btn-toggle-drawer" class="glass rounded-xl py-2 px-3 text-xs font-black text-orange-300 active:scale-95">⚙️ Menu</button>
+        <button id="btn-welcome" class="fire-btn rounded-xl py-2 px-3 text-xs font-black text-white active:scale-95">👋 Bienvenue</button>
+        <button id="btn-cam-menu" class="glass rounded-xl py-2 px-3 text-xs font-bold text-emerald-300 active:scale-95">🎥 Vues</button>
+        <button id="btn-sound" class="glass rounded-xl py-2 px-2.5 text-xs font-bold text-white active:scale-95">🔊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bouton flottant pour réafficher le HUD quand il est caché -->
+  <button id="btn-show-hud" class="hidden fixed top-3 right-3 z-20 glass rounded-xl px-3 py-2 text-xs font-bold text-white">
+    👁️ Afficher
+  </button>
+
+  <!-- Menu liste des Vues (clique où tu veux) -->
+  <div id="cam-modal" class="hidden fixed inset-0 z-30 items-center justify-center bg-black/50 p-4">
+    <div class="glass rounded-3xl p-4 w-full max-w-xs border border-emerald-400/40">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-black text-emerald-300">🎥 Choisir une vue</div>
+        <button id="cam-close" class="text-slate-300 text-lg font-bold px-2">×</button>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button data-cam="gate" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🚪 Entrée & Gros Bras</button>
+        <button data-cam="stadium" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🏟️ Intérieur du Stade & Foule</button>
+        <button data-cam="podium" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🎤 Podium Central (DØPELYM)</button>
+        <button data-cam="dj" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🎧 Cabine DJ</button>
+        <button data-cam="aerial" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🦅 Vue Aérienne</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Commentaire / Question -->
+  <div id="msg-modal" class="hidden fixed inset-0 z-30 items-center justify-center bg-black/60 p-4">
+    <div class="glass rounded-3xl p-4 w-full max-w-sm border border-orange-400/40">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-black text-orange-300">💬 Simuler un spectateur</div>
+        <button id="modal-close" class="text-slate-300 text-lg font-bold px-2">×</button>
+      </div>
+      <input id="input-user" type="text" placeholder="Pseudo (ex: Moussa226 ou Awa_VIP)" class="w-full rounded-xl bg-black/50 border border-orange-500/30 px-3 py-2.5 text-sm text-white outline-none mb-2.5" />
+      <input id="input-comment" type="text" placeholder="Message ou question (ex: C'est combien VIP ?)" class="w-full rounded-xl bg-black/50 border border-orange-500/30 px-3 py-2.5 text-sm text-white outline-none mb-2.5" />
+      <div class="grid grid-cols-2 gap-2 mb-2.5">
+        <select id="input-gender" class="rounded-xl bg-black/50 border border-orange-500/30 px-2.5 py-2.5 text-xs text-white outline-none">
+          <option value="auto" selected>Auto (Fille/Garçon)</option>
+          <option value="M">Garçon</option>
+          <option value="F">Fille</option>
+        </select>
+        <input id="input-flowers" type="number" min="0" value="10" placeholder="Fleurs" class="rounded-xl bg-black/50 border border-orange-500/30 px-2.5 py-2.5 text-xs text-white outline-none" />
+      </div>
+      <select id="input-tier" class="w-full rounded-xl bg-black/50 border border-orange-500/30 px-3 py-2.5 text-sm text-white outline-none mb-3">
+        <option value="STANDARD">STANDARD — 5 000 FCFA (5 🌸)</option>
+        <option value="VIP" selected>VIP — 10 000 FCFA (10 🌸)</option>
+        <option value="VVIP">VVIP — 15 000 FCFA (20 🌸)</option>
+      </select>
+      <button id="modal-send" class="fire-btn w-full rounded-xl py-2.5 text-sm font-black text-white">Envoyer dans la file</button>
+    </div>
+  </div>
+
+  <!-- Panneau Playlist ZIP repliable -->
+  <div id="music-modal" class="hidden fixed inset-0 z-30 items-center justify-center bg-black/60 p-4">
+    <div class="glass rounded-3xl p-4 w-full max-w-sm border border-sky-400/40 flex flex-col max-h-[82vh]">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-sm font-black text-sky-300">🎵 Playlist & ZIP</div>
+        <div class="flex items-center gap-1.5">
+          <button id="music-collapse" class="glass rounded-lg px-2 py-1 text-[10px] font-bold text-amber-200">Replier</button>
+          <button id="music-close" class="text-slate-300 text-lg font-bold px-1.5">×</button>
+        </div>
+      </div>
+
+      <label class="w-full rounded-xl border border-dashed border-sky-400/50 bg-sky-500/10 py-3 px-3 text-center text-xs font-bold text-sky-200 cursor-pointer mb-2.5">
+        📥 Importer un fichier .ZIP ou des .MP3 / .WAV
+        <input id="music-file-input" type="file" accept=".zip,audio/*" multiple class="hidden" />
+      </label>
+
+      <div id="music-status" class="text-[11px] text-amber-200 mb-2">Importe un .zip de sons pour lancer la playlist.</div>
+
+      <!-- Contrôles de lecture playlist -->
+      <div class="flex items-center justify-center gap-2 mb-2.5">
+        <button id="btn-prev-track" class="glass rounded-xl px-3 py-2 text-xs font-bold">⏮️</button>
+        <button id="btn-play-pause" class="fire-btn rounded-xl px-4 py-2 text-xs font-black">▶️ Lecture</button>
+        <button id="btn-next-track" class="glass rounded-xl px-3 py-2 text-xs font-bold">⏭️</button>
+      </div>
+
+      <div id="playlist-items" class="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-1.5 text-xs"></div>
+      <audio id="dj-audio" class="hidden"></audio>
+    </div>
+  </div>
+
+  <!-- Menu Effets DJ -->
+  <div id="dj-fx-modal" class="hidden fixed inset-0 z-30 items-center justify-center bg-black/50 p-4">
+    <div class="glass rounded-3xl p-4 w-full max-w-xs border border-fuchsia-400/40">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-black text-fuchsia-300">🎛️ Effets DJ Live</div>
+        <button id="dj-fx-close" class="text-slate-300 text-lg font-bold px-2">×</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button data-fx="siren" class="dj-fx-btn glass rounded-xl py-3 px-2 text-xs font-bold text-amber-300">🚨 Sirène</button>
+        <button data-fx="bass" class="dj-fx-btn glass rounded-xl py-3 px-2 text-xs font-bold text-rose-300">💥 Bass Drop</button>
+        <button data-fx="scratch" class="dj-fx-btn glass rounded-xl py-3 px-2 text-xs font-bold text-sky-300">💿 Scratch</button>
+        <button data-fx="horn" class="dj-fx-btn glass rounded-xl py-3 px-2 text-xs font-bold text-emerald-300">📣 Airhorn</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- 1. DÉBLOCAGE AUDIO & VOIX ---
+    let soundEnabled = true;
+    let audioCtx = null;
+    function unlockSpeechAndAudio() {
+      ensureAudioCtx();
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.resume();
+        } catch (e) {}
+      }
+    }
+    window.addEventListener('touchstart', unlockSpeechAndAudio, { once: true, passive: true });
+    window.addEventListener('click', unlockSpeechAndAudio, { once: true });
+
+    // --- 2. AUDIO, EFFETS DJ & VOIX ---
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    const FLOWER_PRICES = { STANDARD: 5, VIP: 10, VVIP: 20 };
+    const FEMALE_HINTS = ['awa', 'fatim', 'fatou', 'sali', 'nadia', 'aminata', 'mariam', 'kadi', 'aicha', 'aïcha', 'bintou', 'chloe', 'sarah', 'marie', 'laura', 'ines', 'yasmine', 'rachel', 'divine', 'grace', 'grâce', 'diane', 'mireille', 'rose', 'belle', 'miss', 'queen', 'fille', 'princesse'];
+
+    function detectGender(name, forced = 'auto') {
+      if (forced === 'F' || forced === 'M') return forced;
+      const n = (name || '').toLowerCase();
+      if (FEMALE_HINTS.some(h => n.includes(h))) return 'F';
+      if (/(a|e|ie|ine|elle|ette)$/.test(n.replace(/[^a-zà-ÿ]/g, ''))) return 'F';
+      return 'M';
+    }
+    function speakText(text, role = 'bouncer') {
+      if (!soundEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'fr-FR';
+        const voices = window.speechSynthesis.getVoices();
+        const frVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('fr'));
+        if (frVoice) u.voice = frVoice;
+        u.volume = 1;
+        u.pitch = role === 'bouncer' ? 0.72 : 1.05;
+        u.rate = role === 'bouncer' ? 0.96 : 1.06;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+    function answerQuestion(comment, tier) {
+      const c = (comment || '').toLowerCase().trim();
+      if (!c) return null;
+      if (/(prix|combien|ticket|fleur|payer|standard|vip|vvip)/.test(c)) {
+        return `Standard c'est 5 fleurs, VIP c'est 10 fleurs et VVIP c'est 20 fleurs !`;
+      }
+      if (/(bonjour|salut|bonsoir|hello|cc|coucou|yo)/.test(c)) {
+        return `Salut ! Laisse un commentaire pour avancer dans la file et envoie tes fleurs en 10 secondes !`;
+      }
+      if (/(heure|quand|date|jour)/.test(c)) return `Le concert est en live maintenant ! Avance dans la file.`;
+      if (/(où|ou |lieu|stade|bouake|bouaké)/.test(c)) return `On est devant le stade Hôtel de Ville de Bouaké !`;
+      if (/(dopelym|artiste|dj|musique|son)/.test(c)) return `DØPELYM met le feu sur le podium avec le DJ !`;
+      if (c.includes('?')) {
+        return `Tu as 10 secondes devant moi pour envoyer ${FLOWER_PRICES[tier] || 5} fleurs pour ${tier} !`;
+      }
+      return `Bien reçu ! Avance jusqu'à la barrière avec tes fleurs.`;
+    }
+    function sfxEnter(tier) {
+      playTone(tier === 'VVIP' ? 660 : 520, 0.14, 'triangle', 0.09);
+      setTimeout(() => playTone(tier === 'VVIP' ? 880 : 680, 0.22, 'triangle', 0.08), 120);
+    }
+    function sfxRefuse() {
+      playTone(170, 0.18, 'sawtooth', 0.09);
+      setTimeout(() => playTone(130, 0.24, 'sawtooth', 0.09), 150);
+    }
+    function playDjFx(type) {
+      if (!soundEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (type === 'siren') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.linearRampToValueAtTime(1180, now + 0.35);
+        osc.frequency.linearRampToValueAtTime(520, now + 0.7);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(now + 0.76);
+      } else if (type === 'bass') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.65);
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(); osc.stop(now + 0.72);
+      } else if (type === 'scratch') {
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => playTone(i % 2 === 0 ? 480 : 210, 0.07, 'square', 0.06), i * 75);
+        }
+      } else if (type === 'horn') {
+        [440, 554, 659].forEach(f => playTone(f, 0.45, 'sawtooth', 0.05));
+      }
+      showBouncerMsg(`🎛️ DJ : Effet ${type.toUpperCase()} lancé !`);
+    }
+
+    function playTone(freq, duration, type = 'sine', vol = 0.08) {
+      if (!soundEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function showBouncerMsg(txt) {
+      const el = document.getElementById('bouncer-msg');
+      if (el) el.textContent = txt;
+    }
+
+    const ARTIST_LINES = [
+      "Bouaké est-ce que vous êtes là ? Faites du bruit pour le concert !",
+      "Les VVIP devant, les VIP sur les côtés, on met le feu au stade !",
+      "DJ envoie la basse ! Qui est encore dehors avec le gros bras ?",
+      "Ce soir c'est DØPELYM en live, tout le monde saute les mains en l'air !"
+    ];
+    let artistLineIdx = 0;
+    function artistHype() {
+      const line = ARTIST_LINES[artistLineIdx % ARTIST_LINES.length];
+      artistLineIdx++;
+      showBouncerMsg(`🎤 DØPELYM : "${line}"`);
+      speakText(line, 'artist');
+    }
+
+    // --- 3. SCÈNE 3D THREE.JS ---
+    const wrap = document.getElementById('scene-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0605);
+    scene.fog = new THREE.FogExp2(0x140805, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera.position.set(0, 4.2, 13.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    wrap.appendChild(renderer.domElement);
+
+    // Lumières
+    scene.add(new THREE.AmbientLight(0xffd6b0, 0.55));
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.1);
+    keyLight.position.set(10, 18, 12);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const fireLightL = new THREE.PointLight(0xff5500, 2.2, 28);
+    fireLightL.position.set(-8, 6, 6);
+    scene.add(fireLightL);
+
+    const fireLightR = new THREE.PointLight(0xffa500, 2.2, 28);
+    fireLightR.position.set(8, 6, -12);
+    scene.add(fireLightR);
+
+    // Sol & Tapis rouge
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(140, 140),
+      new THREE.MeshStandardMaterial({ color: 0x161110, roughness: 0.9 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const carpet = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 })
+    );
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.set(0, 0.02, 7.5);
+    scene.add(carpet);
+
+    // Façade d'entrée & écran géant
+    const archMat = new THREE.MeshStandardMaterial({ color: 0x241510, roughness: 0.6, metalness: 0.2 });
+    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 8, 2.2), archMat);
+    leftPillar.position.set(-4.2, 4, 0);
+    scene.add(leftPillar);
+    const rightPillar = leftPillar.clone();
+    rightPillar.position.x = 4.2;
+    scene.add(rightPillar);
+
+    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(11.4, 1.8, 2.6), archMat);
+    topBeam.position.set(0, 8.2, 0);
+    scene.add(topBeam);
+
+    // Affiche lumineuse au-dessus de l'entrée
+    const bannerCanvas = document.createElement('canvas');
+    bannerCanvas.width = 1024; bannerCanvas.height = 256;
+    const bctx = bannerCanvas.getContext('2d');
+    const bgGrad = bctx.createLinearGradient(0, 0, 1024, 0);
+    bgGrad.addColorStop(0, '#431407'); bgGrad.addColorStop(0.5, '#ea580c'); bgGrad.addColorStop(1, '#431407');
+    bctx.fillStyle = bgGrad; bctx.fillRect(0, 0, 1024, 256);
+    bctx.fillStyle = '#fff'; bctx.font = '900 92px Inter, sans-serif'; bctx.textAlign = 'center';
+    bctx.fillText('DØPELYM EN CONCERT', 512, 128);
+    bctx.fillStyle = '#fde68a'; bctx.font = '700 38px Inter, sans-serif';
+    bctx.fillText('BOUAKÉ • HÔTEL DE VILLE • LIVE', 512, 198);
+    const bannerTex = new THREE.CanvasTexture(bannerCanvas);
+    const bannerMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(10.2, 2.3),
+      new THREE.MeshBasicMaterial({ map: bannerTex })
+    );
+    bannerMesh.position.set(0, 8.2, 1.35);
+    scene.add(bannerMesh);
+
+    // Barrière mobile
+    const barrierPivot = new THREE.Group();
+    barrierPivot.position.set(-2.6, 0, 1.4);
+    const barrierBar = new THREE.Mesh(
+      new THREE.BoxGeometry(5.2, 0.14, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.2 })
+    );
+    barrierBar.position.set(2.6, 1.05, 0);
+    barrierPivot.add(barrierBar);
+    scene.add(barrierPivot);
+
+    // Stade intérieur (gradins circulaires + podium central)
+    const stadiumGroup = new THREE.Group();
+    stadiumGroup.position.set(0, 0, -22);
+    scene.add(stadiumGroup);
+
+    const podium = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.4, 5.0, 1.4, 32),
+      new THREE.MeshStandardMaterial({ color: 0x1c1917, metalness: 0.4, roughness: 0.4 })
+    );
+    podium.position.set(0, 0.7, 0);
+    stadiumGroup.add(podium);
+
+    const podiumRing = new THREE.Mesh(
+      new THREE.TorusGeometry(4.45, 0.12, 12, 48),
+      new THREE.MeshBasicMaterial({ color: 0xf97316 })
+    );
+    podiumRing.rotation.x = Math.PI / 2;
+    podiumRing.position.set(0, 1.42, 0);
+    stadiumGroup.add(podiumRing);
+
+    // Gradins
+    for (let r = 0; r < 4; r++) {
+      const stand = new THREE.Mesh(
+        new THREE.CylinderGeometry(16 + r * 3.5, 14 + r * 3.5, 1.6, 36, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x291a16 + r * 0x050302, side: THREE.DoubleSide })
+      );
+      stand.position.set(0, 1.2 + r * 1.65, 0);
+      stadiumGroup.add(stand);
+    }
+
+    // Cabine DJ
+    const djBooth = new THREE.Group();
+    djBooth.position.set(0, 1.4, -2.5);
+    stadiumGroup.add(djBooth);
+    const djDesk = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 1.05, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e293b })
+    );
+    djDesk.position.set(0, 0.52, 0);
+    djBooth.add(djDesk);
+    [-0.75, 0.75].forEach(x => {
+      const plate = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.32, 0.08, 20),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7 })
+      );
+      plate.position.set(x, 1.1, 0);
+      djBooth.add(plate);
+    });
+
+    // --- 4. GÉNÉRATEUR D'HUMAINS RÉALISTES ---
+    function createRealisticHuman(opts = {}) {
+      const {
+        skin = 0x6b4226, top = 0x1f2937, pants = 0x0f172a, shoes = 0x09090b,
+        scale = 1, muscle = 1, glasses = false, hair = 0x140e0a,
+        isArtist = false, gender = 'M'
+      } = opts;
+      const g = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.65 });
+      const topMat = new THREE.MeshStandardMaterial({ color: top, roughness: isArtist ? 0.25 : 0.7, metalness: isArtist ? 0.45 : 0.05 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pants, roughness: 0.8 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hair, roughness: 0.9 });
+
+      // Jambes
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * muscle, 0.09, 0.88, 12), pantsMat);
+      legL.position.set(-0.15, 0.44, 0);
+      g.add(legL);
+      const legR = legL.clone();
+      legR.position.x = 0.15;
+      g.add(legR);
+
+      // Chaussures
+      const shoeMat = new THREE.MeshStandardMaterial({ color: shoes, roughness: 0.5 });
+      [-0.15, 0.15].forEach(x => {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.28), shoeMat);
+        s.position.set(x, 0.05, 0.06);
+        g.add(s);
+      });
+
+      // Torse
+      const torsoScaleX = gender === 'F' ? 1.0 : 1.2;
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * muscle, 0.23 * muscle, 0.7, 16), topMat);
+      torso.scale.set(torsoScaleX, 1, 0.72);
+      torso.position.y = 1.25;
+      g.add(torso);
+
+      // Bras
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.095 * muscle, 0.075, 0.66, 12), topMat);
+      armL.position.set(-0.42 * muscle, 1.22, 0);
+      armL.rotation.z = 0.14;
+      g.add(armL);
+      const armR = armL.clone();
+      armR.position.x = 0.42 * muscle;
+      armR.rotation.z = -0.14;
+      g.add(armR);
+
+      // Cou & Tête
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.16, 12), skinMat);
+      neck.position.y = 1.66;
+      g.add(neck);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), skinMat);
+      head.scale.set(0.95, 1.12, 0.98);
+      head.position.y = 1.92;
+      g.add(head);
+
+      // Cheveux (adaptés Fille / Garçon)
+      const hairTop = new THREE.Mesh(
+        new THREE.SphereGeometry(gender === 'F' ? 0.25 : 0.23, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.65),
+        hairMat
+      );
+      hairTop.position.set(0, 1.96, -0.02);
+      g.add(hairTop);
+
+      if (gender === 'F') {
+        const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 12), hairMat);
+        backHair.position.set(0, 1.72, -0.16);
+        g.add(backHair);
+      }
+
+      // Lunettes (Gros Bras / DØPELYM)
+      if (glasses) {
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x09090b, metalness: 0.8, roughness: 0.15 });
+        const glL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.04), glassMat);
+        glL.position.set(-0.08, 1.94, 0.21);
+        g.add(glL);
+        const glR = glL.clone();
+        glR.position.x = 0.08;
+        g.add(glR);
+      }
+
+      // Échelle globale & références d'animation
+      g.scale.setScalar(scale);
+      g.userData = { armL, armR, head };
+      return g;
+    }
+
+    function makeProfileSprite(title, sub, avatarImg = null) {
+      const cv = document.createElement('canvas');
+      cv.width = 320; cv.height = 112;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = 'rgba(15,10,8,0.88)';
+      ctx.beginPath(); ctx.roundRect(6, 6, 308, 100, 22); ctx.fill();
+      ctx.strokeStyle = 'rgba(251,146,60,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+
+      // Avatar circulaire à gauche (photo de profil ou initiales)
+      const cx = 56, cy = 56, r = 34;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+      if (avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0) {
+        ctx.drawImage(avatarImg, cx - r, cy - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((title.replace(/^[♀♂]\s*/, '')[0] || '?').toUpperCase(), cx, cy + 1);
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Inter, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(title.slice(0, 15), 102, 46);
+      ctx.fillStyle = '#fde68a'; ctx.font = '600 19px Inter, sans-serif';
+      ctx.fillText(sub.slice(0, 18), 102, 78);
+      const tex = new THREE.CanvasTexture(cv);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(2.3, 0.8, 1);
+      sp.position.y = 2.65;
+      return sp;
+    }
+
+    function makeStampSprite(accepted) {
+      const cv = document.createElement('canvas');
+      cv.width = 320; cv.height = 128;
+      const ctx = cv.getContext('2d');
+      ctx.save();
+      ctx.translate(160, 64);
+      ctx.rotate(-0.14);
+      const color = accepted ? '#22c55e' : '#ef4444';
+      const bg = accepted ? 'rgba(20, 83, 45, 0.92)' : 'rgba(127, 29, 29, 0.92)';
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.roundRect(-135, -42, 270, 84, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 38px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(accepted ? 'ACCEPTÉ' : 'REFUSÉ', 0, 2);
+      ctx.restore();
+      const tex = new THREE.CanvasTexture(cv);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(2.4, 0.96, 1);
+      sp.position.set(0, 3.55, 0.2);
+      return sp;
+    }
+
+    // Gros Bras à l'entrée
+    const bouncer = createRealisticHuman({ skin: 0x4b2c1a, top: 0x111827, pants: 0x09090b, scale: 1.24, muscle: 1.38, glasses: true });
+    bouncer.position.set(-2.3, 0, 2.2);
+    bouncer.rotation.y = 0.25;
+    bouncer.add(makeProfileSprite('🛡️ GROS BRAS', 'CONTRÔLE'));
+    scene.add(bouncer);
+
+    // DØPELYM sur le podium
+    const artistMesh = createRealisticHuman({ skin: 0x6b4226, top: 0x0d0d0d, pants: 0x111111, scale: 1.15, muscle: 1.08, glasses: true, isArtist: true });
+    artistMesh.position.set(0, 1.4, 0.6);
+    artistMesh.add(makeProfileSprite('🎤 DØPELYM', 'EN LIVE'));
+    stadiumGroup.add(artistMesh);
+
+    // DJ dans la cabine
+    const djMesh = createRealisticHuman({ skin: 0x5c361e, top: 0x0284c7, pants: 0x0f172a, scale: 1.05, glasses: true });
+    djMesh.position.set(0, 0, -0.7);
+    djBooth.add(djMesh);
+
+    // Foule animée dans le stade
+    const crowdFans = [];
+    for (let i = 0; i < 42; i++) {
+      const ang = (i / 42) * Math.PI * 2;
+      const dist = 7.2 + (i % 3) * 1.9;
+      const f = createRealisticHuman({
+        skin: i % 2 === 0 ? 0x6b4226 : 0x52301a,
+        top: [0xea580c, 0xf59e0b, 0xdb2777, 0x334155, 0x0284c7][i % 5],
+        scale: 0.92 + (i % 3) * 0.05,
+        gender: i % 3 === 0 ? 'F' : 'M'
+      });
+      f.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
+      f.lookAt(0, 1.4, 0);
+      stadiumGroup.add(f);
+      crowdFans.push({ mesh: f, phase: i * 0.6 });
+    }
+    // --- 5. FILE D'ATTENTE & CHRONO 10 SECONDES ---
+    const activeFans = [];
+    let enteredCount = 0;
+    let queueCount = 0;
+    let barrierOpen = false;
+    let bouncerWave = 0;
+    const NAMES = ['Moussa226', 'Awa_VIP', 'Kader_Bobo', 'Fatim_225', 'IbrahimX', 'Aminata', 'Youssef_DJ', 'Mariam'];
+    const randomName = () => NAMES[Math.floor(Math.random() * NAMES.length)];
+
+    function spawnFan(name, tier, accepted, comment = '', flowers = null, forcedGender = 'auto', avatarUrl = '') {
+      const gender = detectGender(name, forcedGender);
+      const required = FLOWER_PRICES[tier] || 5;
+      const userFlowers = flowers === null ? (accepted ? required : 0) : Number(flowers);
+
+      const reply = answerQuestion(comment, tier);
+      if (reply) {
+        showBouncerMsg(`🛡️ Gros Bras à ${name} : "${reply}"`);
+        speakText(reply, 'bouncer');
+      }
+
+      const key = (name || '').toLowerCase().trim();
+      const existing = activeFans.find(f => f.name.toLowerCase() === key && (f.state === 'waiting' || f.state === 'approaching'));
+      if (existing) {
+        existing.targetZ = Math.max(2.3, existing.targetZ - 2.1);
+        existing.flowers = userFlowers;
+        existing.accepted = accepted;
+        return;
+      }
+
+      const colorMap = { STANDARD: gender === 'F' ? 0xdb2777 : 0x334155, VIP: 0xea580c, VVIP: 0xf59e0b };
+      const mesh = createRealisticHuman({ top: colorMap[tier] || 0x334155, gender, scale: gender === 'F' ? 0.94 : 1.0 });
+      const title = `${gender === 'F' ? '♀' : '♂'} ${name}`;
+      const sub = `${tier} • ${userFlowers}🌸`;
+      const profileSprite = makeProfileSprite(title, sub, null);
+      mesh.add(profileSprite);
+
+      // Si une photo de profil est fournie (ex: via WebSocket Live), on redessine le sprite dès qu'elle est chargée
+      if (avatarUrl) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          mesh.remove(profileSprite);
+          mesh.add(makeProfileSprite(title, sub, img));
+        };
+        img.src = avatarUrl;
+      }
+
+      mesh.position.set((Math.random() - 0.5) * 0.7, 0, 11.2 + activeFans.length * 1.1);
+      mesh.rotation.y = Math.PI;
+      scene.add(mesh);
+
+      activeFans.push({
+        name, tier, accepted, flowers: userFlowers, required, gender, mesh,
+        state: 'approaching', targetZ: 2.3, waitEndTime: 0, finalAccepted: false, stampShown: false
+      });
+      queueCount++;
+      document.getElementById('stat-queue').textContent = queueCount;
+    }
+
+    // Hook Live WebSocket
+    window.connecterLiveWS = (url) => {
+      if (!url || !/^wss:\/\//i.test(url)) {
+        showBouncerMsg('⚠️ Utilise une URL wss:// pour le relais Live.');
+        return;
+      }
+      const ws = new WebSocket(url);
+      ws.onopen = () => showBouncerMsg('🟢 Relais Live connecté !');
+      ws.onmessage = (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (d.type === 'chat' && d.user) spawnFan(String(d.user), d.tier || 'VIP', true, d.comment || '', d.flowers ?? null, 'auto');
+        } catch (e) {}
+      };
+    };
+
+    // --- 6. CAMÉRAS (LISTE CLIQUABLE) & ZOOM ---
+    const CAM_PRESETS = {
+      gate:    { pos: [0, 4.2, 13.5],  look: [0, 2.6, 1.5],    label: 'Entrée & Gros Bras' },
+      stadium: { pos: [0, 11.5, -5.5], look: [0, 2.0, -22],    label: 'Intérieur du Stade' },
+      podium:  { pos: [0, 4.2, -13.5], look: [0, 2.8, -22],    label: 'Podium (DØPELYM)' },
+      dj:      { pos: [0, 3.8, -20.5], look: [0, 2.4, -24.5],  label: 'Cabine DJ' },
+      aerial:  { pos: [0, 24, 2.5],    look: [0, 0, -14],      label: 'Vue Aérienne' }
+    };
+    let currentCamKey = 'gate';
+    let zoomFactor = 1.0;
+
+    function setCameraView(key) {
+      if (!CAM_PRESETS[key]) return;
+      currentCamKey = key;
+      showBouncerMsg(`🎥 Vue : ${CAM_PRESETS[key].label}`);
+    }
+
+    // Pinch zoom tactile
+    let lastPinchDist = null;
+    wrap.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        if (lastPinchDist !== null) {
+          zoomFactor = Math.min(2.2, Math.max(0.55, zoomFactor * (lastPinchDist / dist)));
+        }
+        lastPinchDist = dist;
+      }
+    }, { passive: true });
+    wrap.addEventListener('touchend', () => { lastPinchDist = null; });
+
+    // --- 7. PLAYLIST ZIP REPLIABLE ---
+    const audioEl = document.getElementById('dj-audio');
+    const playlistItemsEl = document.getElementById('playlist-items');
+    const musicStatusEl = document.getElementById('music-status');
+    const miniPlayer = document.getElementById('mini-player');
+    const miniTrackName = document.getElementById('mini-track-name');
+    const miniPlayPause = document.getElementById('mini-play-pause');
+    const btnPlayPause = document.getElementById('btn-play-pause');
+    let playlist = [];
+    let currentTrackIdx = 0;
+
+    function renderPlaylist() {
+      playlistItemsEl.innerHTML = '';
+      playlist.forEach((tr, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `rounded-xl px-3 py-2 text-left truncate ${idx === currentTrackIdx ? 'bg-orange-500/40 text-white font-bold' : 'glass text-slate-200'}`;
+        btn.textContent = `${idx === currentTrackIdx ? '▶ ' : ''}${tr.name}`;
+        btn.addEventListener('click', () => playTrack(idx));
+        playlistItemsEl.appendChild(btn);
+      });
+    }
+    function playTrack(idx) {
+      if (!playlist.length) return;
+      currentTrackIdx = (idx + playlist.length) % playlist.length;
+      const tr = playlist[currentTrackIdx];
+      audioEl.src = tr.url;
+      audioEl.play().catch(() => {});
+      btnPlayPause.textContent = '⏸️ Pause';
+      miniPlayPause.textContent = '⏸️';
+      miniTrackName.textContent = tr.name;
+      miniPlayer.classList.remove('hidden');
+      renderPlaylist();
+    }
+    audioEl.addEventListener('ended', () => playTrack(currentTrackIdx + 1));
+
+    document.getElementById('music-file-input').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      musicStatusEl.textContent = 'Chargement des sons...';
+      for (const file of files) {
+        if (file.name.toLowerCase().endsWith('.zip') && window.JSZip) {
+          const zip = await JSZip.loadAsync(file);
+          for (const [name, entry] of Object.entries(zip.files)) {
+            if (!entry.dir && /\.(mp3|wav|m4a|ogg)$/i.test(name)) {
+              const blob = await entry.async('blob');
+              playlist.push({ name: name.split('/').pop(), url: URL.createObjectURL(blob) });
+            }
+          }
+        } else {
+          playlist.push({ name: file.name, url: URL.createObjectURL(file) });
+        }
+      }
+      if (playlist.length) {
+        musicStatusEl.textContent = `${playlist.length} piste(s) prête(s) en mode playlist.`;
+        playTrack(0);
+      } else {
+        musicStatusEl.textContent = 'Aucun fichier audio trouvé.';
+      }
+    });
+
+    function togglePlay() {
+      if (!playlist.length) return;
+      if (audioEl.paused) {
+        audioEl.play().catch(() => {});
+        btnPlayPause.textContent = '⏸️ Pause';
+        miniPlayPause.textContent = '⏸️';
+      } else {
+        audioEl.pause();
+        btnPlayPause.textContent = '▶️ Lecture';
+        miniPlayPause.textContent = '▶️';
+      }
+    }
+    btnPlayPause.addEventListener('click', togglePlay);
+    miniPlayPause.addEventListener('click', togglePlay);
+    document.getElementById('btn-prev-track').addEventListener('click', () => playTrack(currentTrackIdx - 1));
+    document.getElementById('btn-next-track').addEventListener('click', () => playTrack(currentTrackIdx + 1));
+
+    // --- 8. BOUTONS & MODALES ---
+    const hud = document.getElementById('hud');
+    const btnShowHud = document.getElementById('btn-show-hud');
+    const drawerPanel = document.getElementById('drawer-panel');
+    document.getElementById('btn-toggle-hud').addEventListener('click', () => { hud.classList.add('hidden'); btnShowHud.classList.remove('hidden'); });
+    btnShowHud.addEventListener('click', () => { hud.classList.remove('hidden'); btnShowHud.classList.add('hidden'); });
+    document.getElementById('btn-toggle-drawer').addEventListener('click', () => { drawerPanel.classList.toggle('hidden'); });
+
+    document.getElementById('btn-welcome').addEventListener('click', () => {
+      const msg = "Bienvenue au concert de DØPELYM ! Laisse un commentaire pour avancer dans la file. Devant le gros bras tu as 10 secondes pour envoyer tes fleurs : 5 pour Standard, 10 pour VIP, 20 pour VVIP !";
+      showBouncerMsg(`👋 ${msg}`);
+      speakText(msg, 'bouncer');
+    });
+
+    document.getElementById('btn-std').addEventListener('click', () => spawnFan(randomName(), 'STANDARD', true, '', 5));
+    document.getElementById('btn-vip').addEventListener('click', () => spawnFan(randomName(), 'VIP', true, '', 10));
+    document.getElementById('btn-vvip').addEventListener('click', () => spawnFan(randomName(), 'VVIP', true, '', 20));
+    document.getElementById('btn-refuse').addEventListener('click', () => spawnFan(randomName(), 'VIP', false, 'Je peux rentrer ?', 2));
+    document.getElementById('btn-artist-talk').addEventListener('click', () => artistHype());
+    document.getElementById('btn-zoom-in').addEventListener('click', () => { zoomFactor = Math.max(0.55, zoomFactor - 0.15); });
+    document.getElementById('btn-zoom-out').addEventListener('click', () => { zoomFactor = Math.min(2.2, zoomFactor + 0.15); });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    // Modale Vues
+    const camModal = document.getElementById('cam-modal');
+    document.getElementById('btn-cam-menu').addEventListener('click', () => { camModal.classList.remove('hidden'); camModal.classList.add('flex'); });
+    document.getElementById('cam-close').addEventListener('click', () => { camModal.classList.add('hidden'); camModal.classList.remove('flex'); });
+    document.querySelectorAll('.cam-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setCameraView(btn.dataset.cam);
+        camModal.classList.add('hidden'); camModal.classList.remove('flex');
+      });
+    });
+
+    // Modale Commentaire
+    const msgModal = document.getElementById('msg-modal');
+    document.getElementById('btn-open-msg').addEventListener('click', () => { msgModal.classList.remove('hidden'); msgModal.classList.add('flex'); });
+    document.getElementById('modal-close').addEventListener('click', () => { msgModal.classList.add('hidden'); msgModal.classList.remove('flex'); });
+    document.getElementById('modal-send').addEventListener('click', () => {
+      const name = document.getElementById('input-user').value.trim() || randomName();
+      const comment = document.getElementById('input-comment').value.trim();
+      const tier = document.getElementById('input-tier').value;
+      const gender = document.getElementById('input-gender').value;
+      const flowers = Number(document.getElementById('input-flowers').value || 0);
+      spawnFan(name, tier, true, comment, flowers, gender);
+      document.getElementById('input-user').value = '';
+      document.getElementById('input-comment').value = '';
+      msgModal.classList.add('hidden'); msgModal.classList.remove('flex');
+    });
+
+    // Modale Musique / Replier
+    const musicModal = document.getElementById('music-modal');
+    document.getElementById('btn-open-music').addEventListener('click', () => { musicModal.classList.remove('hidden'); musicModal.classList.add('flex'); });
+    document.getElementById('mini-open-list').addEventListener('click', () => { musicModal.classList.remove('hidden'); musicModal.classList.add('flex'); });
+    document.getElementById('music-close').addEventListener('click', () => { musicModal.classList.add('hidden'); musicModal.classList.remove('flex'); });
+    document.getElementById('music-collapse').addEventListener('click', () => {
+      musicModal.classList.add('hidden'); musicModal.classList.remove('flex');
+      if (playlist.length) miniPlayer.classList.remove('hidden');
+    });
+
+    // Modale Effets DJ
+    const djFxModal = document.getElementById('dj-fx-modal');
+    document.getElementById('btn-dj-fx').addEventListener('click', () => { djFxModal.classList.remove('hidden'); djFxModal.classList.add('flex'); });
+    document.getElementById('dj-fx-close').addEventListener('click', () => { djFxModal.classList.add('hidden'); djFxModal.classList.remove('flex'); });
+    document.querySelectorAll('.dj-fx-btn').forEach(btn => {
+      btn.addEventListener('click', () => playDjFx(btn.dataset.fx));
+    });
+
+    // --- 9. BOUCLE D'ANIMATION 3D ---
+    const clock = new THREE.Clock();
+    const camLookTarget = new THREE.Vector3(0, 2.6, 1.5);
+    const camPosTarget = new THREE.Vector3(0, 4.2, 13.5);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Mise à jour caméra (préréglages + zoom)
+      const preset = CAM_PRESETS[currentCamKey] || CAM_PRESETS.gate;
+      camPosTarget.set(
+        preset.pos[0] * zoomFactor,
+        preset.pos[1] * Math.max(0.7, Math.min(1.4, zoomFactor)),
+        preset.pos[2] * zoomFactor
+      );
+      camLookTarget.set(preset.look[0], preset.look[1], preset.look[2]);
+      camera.position.lerp(camPosTarget, 0.08);
+      camera.lookAt(camLookTarget);
+
+      // Animation barrière & bras du Gros Bras
+      const targetBarrierRot = barrierOpen ? -Math.PI * 0.42 : 0;
+      barrierPivot.rotation.y += (targetBarrierRot - barrierPivot.rotation.y) * 0.12;
+      if (bouncerWave > 0) {
+        bouncerWave = Math.max(0, bouncerWave - 0.03);
+        if (bouncer.userData && bouncer.userData.armR) {
+          bouncer.userData.armR.rotation.z = -0.2 - Math.sin(t * 14) * 0.8;
+        }
+      } else if (bouncer.userData && bouncer.userData.armR) {
+        bouncer.userData.armR.rotation.z = -0.14;
+      }
+
+      // Artiste & DJ & Foule (mouvements dynamiques dans le stade)
+      artistMesh.position.y = 1.4 + Math.abs(Math.sin(t * 4.8)) * 0.22;
+      artistMesh.position.x = Math.sin(t * 1.4) * 1.9;
+      artistMesh.rotation.y = Math.sin(t * 2.1) * 0.45;
+      if (artistMesh.userData && artistMesh.userData.armL && artistMesh.userData.armR) {
+        artistMesh.userData.armL.rotation.z = 0.2 + Math.sin(t * 6) * 0.45;
+        artistMesh.userData.armR.rotation.z = -0.2 - Math.cos(t * 6) * 0.45;
+      }
+      djMesh.rotation.y = Math.sin(t * 3) * 0.3;
+      crowdFans.forEach((c, idx) => {
+        c.mesh.position.y = Math.abs(Math.sin(t * 5.4 + c.phase)) * 0.26;
+        c.mesh.rotation.y += Math.sin(t * 2 + idx) * 0.01;
+      });
+
+      // Fans en file avec chrono 10 secondes & rétrogradation automatique
+      const nowMs = Date.now();
+      for (let i = activeFans.length - 1; i >= 0; i--) {
+        const f = activeFans[i];
+        if (f.state === 'approaching') {
+          f.mesh.position.z -= 0.045;
+          if (f.mesh.position.z <= f.targetZ) {
+            f.state = 'waiting';
+            f.waitEndTime = nowMs + 10000;
+            showBouncerMsg(`⏳ ${f.name} devant la porte : 10s pour envoyer ${f.required}🌸 (${f.tier}) !`);
+          }
+        } else if (f.state === 'waiting') {
+          const leftSec = Math.ceil((f.waitEndTime - nowMs) / 1000);
+          if (leftSec > 0) {
+            if (f.flowers >= f.required && f.accepted) {
+              f.finalAccepted = true;
+              if (!f.stampShown) { f.mesh.add(makeStampSprite(true)); f.stampShown = true; }
+              showBouncerMsg(`✅ ${f.name} validé en ${f.tier} (${f.flowers}🌸) ! Rentre !`);
+              speakText(`${f.name}, c'est validé pour ${f.tier}. Rentre au stade !`, 'bouncer');
+              sfxEnter(f.tier);
+              barrierOpen = true;
+              f.state = 'entering';
+            }
+          } else {
+            // Temps de 10 secondes écoulé : rétrogradation si possible, sinon rejet avec raison
+            if (f.flowers >= 5) {
+              const granted = f.flowers >= 20 ? 'VVIP' : (f.flowers >= 10 ? 'VIP' : 'STANDARD');
+              f.finalAccepted = true;
+              if (!f.stampShown) { f.mesh.add(makeStampSprite(true)); f.stampShown = true; }
+              showBouncerMsg(`✅ Temps écoulé : ${f.name} passe en ${granted} (${f.flowers}🌸) et rentre !`);
+              speakText(`${f.name}, tes ${f.flowers} fleurs suffisent pour ${granted}. Rentre !`, 'bouncer');
+              sfxEnter(granted);
+              barrierOpen = true;
+              f.state = 'entering';
+            } else {
+              f.finalAccepted = false;
+              if (!f.stampShown) { f.mesh.add(makeStampSprite(false)); f.stampShown = true; }
+              const reason = `Temps écoulé ! Seulement ${f.flowers}🌸 envoyée(s) sur 5🌸 minimum pour entrer.`;
+              showBouncerMsg(`❌ ${f.name} rejeté : ${reason}`);
+              speakText(`${f.name} refusé. ${reason}`, 'bouncer');
+              sfxRefuse();
+              bouncerWave = 1.1;
+              f.state = 'leaving';
+            }
+          }
+        } else if (f.state === 'entering') {
+          f.mesh.position.z -= 0.09;
+          if (f.mesh.position.z < -8) {
+            scene.remove(f.mesh);
+            activeFans.splice(i, 1);
+            enteredCount++;
+            queueCount = Math.max(0, queueCount - 1);
+            document.getElementById('stat-in').textContent = enteredCount;
+            document.getElementById('stat-queue').textContent = queueCount;
+            barrierOpen = false;
+          }
+        } else if (f.state === 'leaving') {
+          f.mesh.rotation.y = 0;
+          f.mesh.position.z += 0.09;
+          if (f.mesh.position.z > 14) {
+            scene.remove(f.mesh);
+            activeFans.splice(i, 1);
+            queueCount = Math.max(0, queueCount - 1);
+            document.getElementById('stat-queue').textContent = queueCount;
+          }
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Artiste parle de temps en temps
+    setInterval(() => { if (soundEnabled && Math.random() > 0.4) artistHype(); }, 28000);
+
+    window.addEventListener('error', (ev) => {
+      showBouncerMsg(`⚠️ Erreur : ${ev.message || 'script'}`);
+    });
+
+    function startScene() {
+      if (!renderer || !scene || !camera) return;
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      animate();
+    }
+    if (document.readyState === 'complete') {
+      startScene();
+    } else {
+      window.addEventListener('load', startScene, { once: true });
+    }
+  </script>
+</body>
+</html>
