@@ -73,7 +73,7 @@
       </div>
     </div>
 
-    <!-- Bulle compacte Gros Bras / Chrono 10s -->
+    <!-- Bulle compacte Gros Bras / Chrono 15s -->
     <div id="toast-wrap" class="flex justify-center mt-1">
       <div id="bouncer-msg" class="glass rounded-xl px-3 py-1.5 text-center text-[11px] font-semibold text-amber-50 max-w-xs shadow-lg">
         Prêt ! 5🌸 Standard • 10🌸 VIP • 20🌸 VVIP
@@ -104,6 +104,7 @@
           <button id="btn-artist-talk" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-amber-300 active:scale-95">🎤 Artiste</button>
           <button id="btn-open-music" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-sky-300 active:scale-95">🎵 Sons/ZIP</button>
           <button id="btn-dj-fx" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-fuchsia-300 active:scale-95">🎛️ DJ FX</button>
+          <button id="btn-live" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-pink-300 active:scale-95">📱 TikTok Live</button>
           <button id="btn-zoom-in" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-white active:scale-95">＋</button>
           <button id="btn-zoom-out" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-white active:scale-95">－</button>
         </div>
@@ -114,6 +115,7 @@
         <button id="btn-toggle-drawer" class="glass rounded-xl py-2 px-3 text-xs font-black text-orange-300 active:scale-95">⚙️ Menu</button>
         <button id="btn-welcome" class="fire-btn rounded-xl py-2 px-3 text-xs font-black text-white active:scale-95">👋 Bienvenue</button>
         <button id="btn-cam-menu" class="glass rounded-xl py-2 px-3 text-xs font-bold text-emerald-300 active:scale-95">🎥 Vues</button>
+        <button id="btn-light-menu" class="glass rounded-xl py-2 px-3 text-xs font-bold text-amber-300 active:scale-95">💡 Lumières</button>
         <button id="btn-sound" class="glass rounded-xl py-2 px-2.5 text-xs font-bold text-white active:scale-95">🔊</button>
       </div>
     </div>
@@ -138,6 +140,39 @@
         <button data-cam="dj" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🎧 Cabine DJ</button>
         <button data-cam="aerial" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🦅 Vue Aérienne</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Menu Ambiance lumineuse -->
+  <div id="light-modal" class="hidden fixed inset-0 z-30 items-center justify-center bg-black/50 p-4">
+    <div class="glass rounded-3xl p-4 w-full max-w-xs border border-amber-400/40">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-black text-amber-300">💡 Ambiance des lumières</div>
+        <button id="light-close" class="text-slate-300 text-lg font-bold px-2">×</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button data-light="concert" class="light-choice glass rounded-xl py-3 px-2 text-xs font-bold text-fuchsia-300">🎵 Concert</button>
+        <button data-light="night" class="light-choice glass rounded-xl py-3 px-2 text-xs font-bold text-sky-300">🌙 Nuit</button>
+        <button data-light="sunset" class="light-choice glass rounded-xl py-3 px-2 text-xs font-bold text-orange-300">🌅 Couché de soleil</button>
+        <button data-light="day" class="light-choice glass rounded-xl py-3 px-2 text-xs font-bold text-amber-100">☀️ Jour</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connexion Live / relais TikTok -->
+  <div id="live-modal" class="hidden fixed inset-0 z-30 items-center justify-center bg-black/60 p-4">
+    <div class="glass rounded-3xl p-4 w-full max-w-sm border border-pink-400/40">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-black text-pink-300">📱 TikTok Live</div>
+        <button id="live-close" class="text-slate-300 text-lg font-bold px-2">×</button>
+      </div>
+      <div class="text-[11px] leading-relaxed text-slate-200 mb-3">
+        Le navigateur ne peut pas lire directement le chat privé TikTok. Utilise une passerelle Live autorisée qui envoie les commentaires en WebSocket <b>wss://</b> ou cette passerelle locale <b>ws://localhost:8765</b>.<br>
+        Format attendu: <span class="text-pink-200">{ type, user, comment, tier, flowers, gender }</span>
+      </div>
+      <input id="live-url" type="text" placeholder="ws://localhost:8765" value="ws://localhost:8765" class="w-full rounded-xl bg-black/50 border border-pink-500/30 px-3 py-2.5 text-sm text-white outline-none mb-2.5" />
+      <button id="live-connect" class="fire-btn w-full rounded-xl py-2.5 text-sm font-black text-white">Connecter les commentaires</button>
+      <button id="live-test" class="glass w-full rounded-xl py-2 mt-2 text-xs font-bold text-pink-200">Tester un commentaire TikTok</button>
     </div>
   </div>
 
@@ -229,12 +264,15 @@
     window.addEventListener('click', unlockSpeechAndAudio, { once: true });
 
     // --- 2. AUDIO, EFFETS DJ & VOIX ---
-    function ensureAudioCtx() {
+    async function ensureAudioCtx() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) audioCtx = new AC();
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+      return audioCtx;
     }
     const FLOWER_PRICES = { STANDARD: 5, VIP: 10, VVIP: 20 };
     const FEMALE_HINTS = ['awa', 'fatim', 'fatou', 'sali', 'nadia', 'aminata', 'mariam', 'kadi', 'aicha', 'aïcha', 'bintou', 'chloe', 'sarah', 'marie', 'laura', 'ines', 'yasmine', 'rachel', 'divine', 'grace', 'grâce', 'diane', 'mireille', 'rose', 'belle', 'miss', 'queen', 'fille', 'princesse'];
@@ -268,13 +306,13 @@
         return `Standard c'est 5 fleurs, VIP c'est 10 fleurs et VVIP c'est 20 fleurs !`;
       }
       if (/(bonjour|salut|bonsoir|hello|cc|coucou|yo)/.test(c)) {
-        return `Salut ! Laisse un commentaire pour avancer dans la file et envoie tes fleurs en 10 secondes !`;
+        return `Salut ! Avance jusqu’à moi et envoie tes fleurs en 15 secondes !`;
       }
       if (/(heure|quand|date|jour)/.test(c)) return `Le concert est en live maintenant ! Avance dans la file.`;
       if (/(où|ou |lieu|stade|bouake|bouaké)/.test(c)) return `On est devant le stade Hôtel de Ville de Bouaké !`;
       if (/(dopelym|artiste|dj|musique|son)/.test(c)) return `DØPELYM met le feu sur le podium avec le DJ !`;
       if (c.includes('?')) {
-        return `Tu as 10 secondes devant moi pour envoyer ${FLOWER_PRICES[tier] || 5} fleurs pour ${tier} !`;
+        return `Tu as 15 secondes devant moi pour envoyer tes fleurs : 5 pour Standard, 10 pour VIP, 20 pour VVIP !`;
       }
       return `Bien reçu ! Avance jusqu'à la barrière avec tes fleurs.`;
     }
@@ -286,10 +324,16 @@
       playTone(170, 0.18, 'sawtooth', 0.09);
       setTimeout(() => playTone(130, 0.24, 'sawtooth', 0.09), 150);
     }
-    function playDjFx(type) {
-      if (!soundEnabled) return;
-      ensureAudioCtx();
-      if (!audioCtx) return;
+    async function playDjFx(type) {
+      if (!soundEnabled) {
+        soundEnabled = true;
+        document.getElementById('btn-sound').textContent = '🔊';
+      }
+      await ensureAudioCtx();
+      if (!audioCtx) {
+        showBouncerMsg('⚠️ Audio indisponible sur ce navigateur.');
+        return;
+      }
       const now = audioCtx.currentTime;
       if (type === 'siren') {
         const osc = audioCtx.createOscillator();
@@ -320,11 +364,13 @@
         [440, 554, 659].forEach(f => playTone(f, 0.45, 'sawtooth', 0.05));
       }
       showBouncerMsg(`🎛️ DJ : Effet ${type.toUpperCase()} lancé !`);
+      djFxModal.classList.add('hidden');
+      djFxModal.classList.remove('flex');
     }
 
-    function playTone(freq, duration, type = 'sine', vol = 0.08) {
+    async function playTone(freq, duration, type = 'sine', vol = 0.08) {
       if (!soundEnabled) return;
-      ensureAudioCtx();
+      await ensureAudioCtx();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
@@ -361,8 +407,8 @@
     // --- 3. SCÈNE 3D THREE.JS ---
     const wrap = document.getElementById('scene-wrap');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0605);
-    scene.fog = new THREE.FogExp2(0x140805, 0.018);
+    scene.background = new THREE.Color(0x09080c);
+    scene.fog = new THREE.FogExp2(0x120d13, 0.012);
 
     const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 180);
     camera.position.set(0, 4.2, 13.5);
@@ -371,14 +417,28 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     wrap.appendChild(renderer.domElement);
 
     // Lumières
-    scene.add(new THREE.AmbientLight(0xffd6b0, 0.55));
-    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.1);
+    scene.add(new THREE.HemisphereLight(0xffead4, 0x17101d, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.55);
     keyLight.position.set(10, 18, 12);
     keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -25;
+    keyLight.shadow.camera.right = 25;
+    keyLight.shadow.camera.top = 25;
+    keyLight.shadow.camera.bottom = -25;
+    keyLight.shadow.bias = -0.0002;
     scene.add(keyLight);
+
+    const stageGlow = new THREE.PointLight(0xff7a18, 3.8, 24, 1.8);
+    stageGlow.position.set(0, 7, -22);
+    scene.add(stageGlow);
 
     const fireLightL = new THREE.PointLight(0xff5500, 2.2, 28);
     fireLightL.position.set(-8, 6, 6);
@@ -389,9 +449,21 @@
     scene.add(fireLightR);
 
     // Sol & Tapis rouge
+    const groundCanvas = document.createElement('canvas');
+    groundCanvas.width = 512; groundCanvas.height = 512;
+    const gctx = groundCanvas.getContext('2d');
+    gctx.fillStyle = '#171315'; gctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 900; i++) {
+      const shade = 18 + Math.random() * 18;
+      gctx.fillStyle = `rgba(${shade},${shade * 0.82},${shade * 0.72},0.16)`;
+      gctx.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3);
+    }
+    const groundTex = new THREE.CanvasTexture(groundCanvas);
+    groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+    groundTex.repeat.set(24, 24);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(140, 140),
-      new THREE.MeshStandardMaterial({ color: 0x161110, roughness: 0.9 })
+      new THREE.MeshStandardMaterial({ map: groundTex, color: 0xaaa0a0, roughness: 0.82, metalness: 0.04 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
@@ -399,7 +471,7 @@
 
     const carpet = new THREE.Mesh(
       new THREE.PlaneGeometry(3.2, 16),
-      new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 })
+      new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.58, metalness: 0.02 })
     );
     carpet.rotation.x = -Math.PI / 2;
     carpet.position.set(0, 0.02, 7.5);
@@ -437,15 +509,31 @@
     bannerMesh.position.set(0, 8.2, 1.35);
     scene.add(bannerMesh);
 
-    // Barrière mobile
+    // Porte double réaliste devant l'entrée
     const barrierPivot = new THREE.Group();
-    barrierPivot.position.set(-2.6, 0, 1.4);
-    const barrierBar = new THREE.Mesh(
-      new THREE.BoxGeometry(5.2, 0.14, 0.14),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.2 })
-    );
-    barrierBar.position.set(2.6, 1.05, 0);
-    barrierPivot.add(barrierBar);
+    barrierPivot.position.set(-1.55, 0, 0.25);
+    const gateMat = new THREE.MeshStandardMaterial({ color: 0x17151c, metalness: 0.72, roughness: 0.32 });
+    const gateAccent = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.5, roughness: 0.38 });
+
+    [-1.55, 1.55].forEach((x) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(x < 0 ? -1.55 : 1.55, 0, 0);
+      pivot.rotation.y = x < 0 ? 0.08 : -0.08;
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.6, 0.16), gateMat);
+      leaf.position.set(x < 0 ? 1.45 : -1.45, 1.8, 0);
+      pivot.add(leaf);
+      for (let y = 0.55; y < 3.35; y += 0.68) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.08, 0.22), gateAccent);
+        rail.position.set(x < 0 ? 1.45 : -1.45, y, 0);
+        pivot.add(rail);
+      }
+      barrierPivot.add(pivot);
+    });
+    [-3.2, 3.2].forEach(x => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.2, 0.22), gateAccent);
+      post.position.set(x, 2.1, 0);
+      barrierPivot.add(post);
+    });
     scene.add(barrierPivot);
 
     // Stade intérieur (gradins circulaires + podium central)
@@ -477,6 +565,26 @@
       stand.position.set(0, 1.2 + r * 1.65, 0);
       stadiumGroup.add(stand);
     }
+
+    // Faisceaux de lumière de scène
+    const stageLightColors = [0xff3d00, 0x39a0ff, 0xffd05a, 0xd946ef];
+    const stageBeams = [];
+    [-7.5, -3.8, 3.8, 7.5].forEach((x, i) => {
+      const light = new THREE.SpotLight(stageLightColors[i], 2.4, 38, Math.PI / 9, 0.45, 1.4);
+      light.position.set(x, 10.5, -21);
+      light.target.position.set((i - 1.5) * 3, 0, -22);
+      light.castShadow = i === 0;
+      scene.add(light, light.target);
+
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 1.7, 14, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: stageLightColors[i], transparent: true, opacity: 0.035, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      );
+      beam.position.set(x * 0.55, 5.2, -21);
+      beam.rotation.z = x > 0 ? -0.18 : 0.18;
+      scene.add(beam);
+      stageBeams.push({ beam, light, baseX: x * 0.55 });
+    });
 
     // Cabine DJ
     const djBooth = new THREE.Group();
@@ -548,10 +656,42 @@
       neck.position.y = 1.66;
       g.add(neck);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), skinMat);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 24), skinMat);
       head.scale.set(0.95, 1.12, 0.98);
       head.position.y = 1.92;
       g.add(head);
+
+      // Traits du visage visibles de près
+      const faceMat = new THREE.MeshStandardMaterial({ color: 0x19110d, roughness: 0.8 });
+      [-0.075, 0.075].forEach(x => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), faceMat);
+        eye.position.set(x, 1.955, 0.205);
+        g.add(eye);
+
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.012, 0.012), hairMat);
+        brow.position.set(x, 2.012, 0.202);
+        brow.rotation.z = x < 0 ? -0.08 : 0.08;
+        g.add(brow);
+      });
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 8), skinMat);
+      nose.scale.set(1.05, 0.72, 0.72);
+      nose.position.set(0, 1.885, 0.215);
+      g.add(nose);
+
+      const lipMat = new THREE.MeshStandardMaterial({ color: 0x4a211b, roughness: 0.72 });
+      const lips = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), lipMat);
+      lips.scale.set(1.12, 0.28, 0.28);
+      lips.position.set(0, 1.82, 0.205);
+      g.add(lips);
+
+      const handMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.72 });
+      [-0.42 * muscle, 0.42 * muscle].forEach(x => {
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), handMat);
+        hand.scale.set(0.82, 1.12, 0.72);
+        hand.position.set(x, 0.86, 0);
+        g.add(hand);
+      });
 
       // Cheveux (adaptés Fille / Garçon)
       const hairTop = new THREE.Mesh(
@@ -562,9 +702,24 @@
       g.add(hairTop);
 
       if (gender === 'F') {
-        const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 12), hairMat);
-        backHair.position.set(0, 1.72, -0.16);
+        const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), hairMat);
+        backHair.scale.set(1.04, 1.35, 0.48);
+        backHair.position.set(0, 1.78, -0.16);
         g.add(backHair);
+
+        const curlsMat = hairMat;
+        [-0.18, -0.1, 0.1, 0.18].forEach((x, i) => {
+          const curl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), curlsMat);
+          curl.position.set(x, 1.95 + (i % 2) * 0.035, -0.12);
+          g.add(curl);
+        });
+      } else {
+        const shortHair = new THREE.Mesh(
+          new THREE.SphereGeometry(0.225, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.48),
+          hairMat
+        );
+        shortHair.position.set(0, 1.985, 0);
+        g.add(shortHair);
       }
 
       // Lunettes (Gros Bras / DØPELYM)
@@ -584,12 +739,12 @@
       return g;
     }
 
-    function makeProfileSprite(title, sub, avatarImg = null) {
+    function makeProfileSprite(title, sub, avatarImg = null, comment = '') {
       const cv = document.createElement('canvas');
-      cv.width = 320; cv.height = 112;
+      cv.width = 420; cv.height = 170;
       const ctx = cv.getContext('2d');
-      ctx.fillStyle = 'rgba(15,10,8,0.88)';
-      ctx.beginPath(); ctx.roundRect(6, 6, 308, 100, 22); ctx.fill();
+      ctx.fillStyle = 'rgba(15,10,8,0.92)';
+      ctx.beginPath(); ctx.roundRect(6, 6, 408, 158, 22); ctx.fill();
       ctx.strokeStyle = 'rgba(251,146,60,0.85)'; ctx.lineWidth = 3; ctx.stroke();
 
       // Avatar circulaire à gauche (photo de profil ou initiales)
@@ -615,10 +770,12 @@
       ctx.fillText(title.slice(0, 15), 102, 46);
       ctx.fillStyle = '#fde68a'; ctx.font = '600 19px Inter, sans-serif';
       ctx.fillText(sub.slice(0, 18), 102, 78);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '600 17px Inter, sans-serif';
+      ctx.fillText((comment || '').slice(0, 34), 102, 112);
       const tex = new THREE.CanvasTexture(cv);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-      sp.scale.set(2.3, 0.8, 1);
-      sp.position.y = 2.65;
+      sp.scale.set(3.25, 1.32, 1);
+      sp.position.y = 3.15;
       return sp;
     }
 
@@ -643,26 +800,26 @@
       ctx.restore();
       const tex = new THREE.CanvasTexture(cv);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-      sp.scale.set(2.4, 0.96, 1);
+      sp.scale.set(3.8, 1.52, 1);
       sp.position.set(0, 3.55, 0.2);
       return sp;
     }
 
     // Gros Bras à l'entrée
-    const bouncer = createRealisticHuman({ skin: 0x4b2c1a, top: 0x111827, pants: 0x09090b, scale: 1.24, muscle: 1.38, glasses: true });
+    const bouncer = createRealisticHuman({ skin: 0x3a2012, top: 0x111827, pants: 0x09090b, scale: 1.24, muscle: 1.38, glasses: true, hair: 0x080604, gender: 'M' });
     bouncer.position.set(-2.3, 0, 2.2);
     bouncer.rotation.y = 0.25;
     bouncer.add(makeProfileSprite('🛡️ GROS BRAS', 'CONTRÔLE'));
     scene.add(bouncer);
 
     // DØPELYM sur le podium
-    const artistMesh = createRealisticHuman({ skin: 0x6b4226, top: 0x0d0d0d, pants: 0x111111, scale: 1.15, muscle: 1.08, glasses: true, isArtist: true });
+    const artistMesh = createRealisticHuman({ skin: 0x352015, top: 0xb45309, pants: 0x17120f, scale: 1.15, muscle: 1.08, glasses: true, isArtist: true, hair: 0x090604, gender: 'M' });
     artistMesh.position.set(0, 1.4, 0.6);
     artistMesh.add(makeProfileSprite('🎤 DØPELYM', 'EN LIVE'));
     stadiumGroup.add(artistMesh);
 
     // DJ dans la cabine
-    const djMesh = createRealisticHuman({ skin: 0x5c361e, top: 0x0284c7, pants: 0x0f172a, scale: 1.05, glasses: true });
+    const djMesh = createRealisticHuman({ skin: 0x452718, top: 0x0284c7, pants: 0x0f172a, scale: 1.05, glasses: true, hair: 0x080604, gender: 'M' });
     djMesh.position.set(0, 0, -0.7);
     djBooth.add(djMesh);
 
@@ -671,18 +828,24 @@
     for (let i = 0; i < 42; i++) {
       const ang = (i / 42) * Math.PI * 2;
       const dist = 7.2 + (i % 3) * 1.9;
+      const skinTones = [0x2d1a10, 0x3f2617, 0x573419, 0x704329, 0x855738];
+      const crowdTops = [0xea580c, 0xf59e0b, 0xdb2777, 0x334155, 0x0284c7, 0x166534, 0xfafafa];
+      const gender = i % 3 === 0 ? 'F' : 'M';
       const f = createRealisticHuman({
-        skin: i % 2 === 0 ? 0x6b4226 : 0x52301a,
-        top: [0xea580c, 0xf59e0b, 0xdb2777, 0x334155, 0x0284c7][i % 5],
-        scale: 0.92 + (i % 3) * 0.05,
-        gender: i % 3 === 0 ? 'F' : 'M'
+        skin: skinTones[(i * 2) % skinTones.length],
+        top: crowdTops[(i * 3) % crowdTops.length],
+        pants: gender === 'F' ? 0x312e81 : [0x0f172a, 0x1c1917, 0x450a0a][i % 3],
+        scale: 0.88 + (i % 5) * 0.045,
+        muscle: 0.82 + (i % 4) * 0.08,
+        gender,
+        hair: i % 4 === 0 ? 0x24130a : 0x080604
       });
       f.position.set(Math.cos(ang) * dist, 0, Math.sin(ang) * dist);
       f.lookAt(0, 1.4, 0);
       stadiumGroup.add(f);
       crowdFans.push({ mesh: f, phase: i * 0.6 });
     }
-    // --- 5. FILE D'ATTENTE & CHRONO 10 SECONDES ---
+    // --- 5. FILE D'ATTENTE & CHRONO 15 SECONDES ---
     const activeFans = [];
     let enteredCount = 0;
     let queueCount = 0;
@@ -712,10 +875,21 @@
       }
 
       const colorMap = { STANDARD: gender === 'F' ? 0xdb2777 : 0x334155, VIP: 0xea580c, VVIP: 0xf59e0b };
-      const mesh = createRealisticHuman({ top: colorMap[tier] || 0x334155, gender, scale: gender === 'F' ? 0.94 : 1.0 });
+      const skinTones = [0x2d1a10, 0x3f2617, 0x573419, 0x704329, 0x855738];
+      const nameSeed = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+      const mesh = createRealisticHuman({
+        skin: skinTones[nameSeed % skinTones.length],
+        top: colorMap[tier] || [0x334155, 0x166534, 0x7c3aed, 0x0369a1][nameSeed % 4],
+        pants: [0x0f172a, 0x1c1917, 0x450a0a, 0x312e81][nameSeed % 4],
+        shoes: [0x09090b, 0xfafafa, 0x1c1917][nameSeed % 3],
+        gender,
+        scale: (gender === 'F' ? 0.92 : 1.0) + (nameSeed % 5) * 0.018,
+        muscle: 0.86 + (nameSeed % 6) * 0.07,
+        hair: [0x080604, 0x24130a, 0x3b1f12][nameSeed % 3]
+      });
       const title = `${gender === 'F' ? '♀' : '♂'} ${name}`;
       const sub = `${tier} • ${userFlowers}🌸`;
-      const profileSprite = makeProfileSprite(title, sub, null);
+      const profileSprite = makeProfileSprite(title, sub, null, comment);
       mesh.add(profileSprite);
 
       // Si une photo de profil est fournie (ex: via WebSocket Live), on redessine le sprite dès qu'elle est chargée
@@ -724,7 +898,7 @@
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           mesh.remove(profileSprite);
-          mesh.add(makeProfileSprite(title, sub, img));
+          mesh.add(makeProfileSprite(title, sub, img, comment));
         };
         img.src = avatarUrl;
       }
@@ -742,19 +916,50 @@
     }
 
     // Hook Live WebSocket
+    let liveSocket = null;
     window.connecterLiveWS = (url) => {
-      if (!url || !/^wss:\/\//i.test(url)) {
-        showBouncerMsg('⚠️ Utilise une URL wss:// pour le relais Live.');
+      if (!url || !( /^wss:\/\//i.test(url) || /^ws:\/\/localhost:\d+$/i.test(url) || /^ws:\/\/127\.0\.0\.1:\d+$/i.test(url) )) {
+        showBouncerMsg('⚠️ Utilise wss:// en réseau ou ws://localhost:8765 en local.');
         return;
       }
+      if (liveSocket) {
+        try { liveSocket.close(); } catch (e) {}
+      }
       const ws = new WebSocket(url);
-      ws.onopen = () => showBouncerMsg('🟢 Relais Live connecté !');
+      liveSocket = ws;
+      ws.onopen = () => showBouncerMsg('🟢 Relais TikTok Live connecté !');
+      ws.onerror = () => showBouncerMsg('⚠️ Le relais TikTok Live est inaccessible.');
+      ws.onclose = () => showBouncerMsg('🔴 Relais TikTok Live déconnecté.');
       ws.onmessage = (ev) => {
         try {
           const d = JSON.parse(ev.data);
-          if (d.type === 'chat' && d.user) spawnFan(String(d.user), d.tier || 'VIP', true, d.comment || '', d.flowers ?? null, 'auto');
-        } catch (e) {}
+          const messageType = String(d.type || '').toLowerCase();
+          const isChat = ['chat', 'comment', 'message'].includes(messageType) || Boolean(d.comment);
+          const isGift = ['gift', 'cadeau'].includes(String(d.type || '').toLowerCase());
+          if (!isChat && !isGift) return;
+
+          const name = String(d.user || d.username || d.uniqueId || d.nickname || d.name || '').trim();
+          if (!name) return;
+          const comment = String(d.comment || d.message || (isGift ? `A offert ${d.giftName || 'un cadeau'} !` : ''));
+          const giftCount = Number(d.repeatCount || d.count || d.giftCount || 1);
+          const coinValue = Number(d.diamondCount || d.diamondCountPerGift || d.coins || d.value || 0);
+          let flowers = d.flowers == null ? null : Number(d.flowers);
+          let tier = String(d.tier || '').toUpperCase();
+
+          if (!tier && isGift) {
+            if (coinValue >= 20 || giftCount >= 3) tier = 'VVIP';
+            else if (coinValue >= 10 || giftCount >= 2) tier = 'VIP';
+            else tier = 'STANDARD';
+          }
+          if (!tier) tier = 'STANDARD';
+          if (flowers == null) flowers = FLOWER_PRICES[tier] || 5;
+
+          spawnFan(name, tier, true, comment, flowers, d.gender || 'auto', d.avatar || d.profilePictureUrl || d.avatarUrl || '');
+        } catch (e) {
+          showBouncerMsg('⚠️ Message Live illisible. Vérifie le format du relais.');
+        }
       };
+      return ws;
     };
 
     // --- 6. CAMÉRAS (LISTE CLIQUABLE) & ZOOM ---
@@ -767,6 +972,28 @@
     };
     let currentCamKey = 'gate';
     let zoomFactor = 1.0;
+    let currentLightMode = 'concert';
+
+    function setLightMode(mode) {
+      const modes = {
+        concert: { bg: 0x09080c, fog: 0x120d13, exposure: 1.12, ambient: 0xffead4, ground: 0xaaa0a0, stage: 1 },
+        night: { bg: 0x02030a, fog: 0x090b18, exposure: 0.72, ambient: 0x9fb8ff, ground: 0x747b82, stage: 1.35 },
+        sunset: { bg: 0x1a0905, fog: 0x45170c, exposure: 0.94, ambient: 0xffb36b, ground: 0xb08a72, stage: 1.1 },
+        day: { bg: 0x91b6ce, fog: 0x91b6ce, exposure: 1.28, ambient: 0xfff4df, ground: 0xd0c7c0, stage: 0.55 }
+      };
+      const preset = modes[mode] || modes.concert;
+      currentLightMode = mode;
+      scene.background.setHex(preset.bg);
+      scene.fog.color.setHex(preset.fog);
+      renderer.toneMappingExposure = preset.exposure;
+      keyLight.color.setHex(preset.ambient);
+      ground.material.color.setHex(preset.ground);
+      stageBeams.forEach(({ beam, light }) => {
+        beam.material.opacity = mode === 'day' ? 0.012 : 0.032;
+        light.intensity = (mode === 'night' ? 3.2 : mode === 'concert' ? 2.4 : mode === 'sunset' ? 2.8 : 1.2) * preset.stage;
+      });
+      showBouncerMsg(`💡 Ambiance : ${mode === 'concert' ? 'Concert' : mode === 'night' ? 'Nuit' : mode === 'sunset' ? 'Couché de soleil' : 'Jour'}`);
+    }
 
     function setCameraView(key) {
       if (!CAM_PRESETS[key]) return;
@@ -875,7 +1102,7 @@
     document.getElementById('btn-toggle-drawer').addEventListener('click', () => { drawerPanel.classList.toggle('hidden'); });
 
     document.getElementById('btn-welcome').addEventListener('click', () => {
-      const msg = "Bienvenue au concert de DØPELYM ! Laisse un commentaire pour avancer dans la file. Devant le gros bras tu as 10 secondes pour envoyer tes fleurs : 5 pour Standard, 10 pour VIP, 20 pour VVIP !";
+      const msg = "Bienvenue au concert de DØPELYM ! Avance dans la file jusqu'au gros bras. Tu as 15 secondes pour envoyer tes fleurs : 5 pour Standard, 10 pour VIP, 20 pour VVIP. Moins de 5 fleurs entraîne un refus.";
       showBouncerMsg(`👋 ${msg}`);
       speakText(msg, 'bouncer');
     });
@@ -896,6 +1123,32 @@
     // Modale Vues
     const camModal = document.getElementById('cam-modal');
     document.getElementById('btn-cam-menu').addEventListener('click', () => { camModal.classList.remove('hidden'); camModal.classList.add('flex'); });
+
+    const lightModal = document.getElementById('light-modal');
+    document.getElementById('btn-light-menu').addEventListener('click', () => { lightModal.classList.remove('hidden'); lightModal.classList.add('flex'); });
+    document.getElementById('light-close').addEventListener('click', () => { lightModal.classList.add('hidden'); lightModal.classList.remove('flex'); });
+    document.querySelectorAll('.light-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setLightMode(btn.dataset.light);
+        lightModal.classList.add('hidden'); lightModal.classList.remove('flex');
+      });
+    });
+
+    const liveModal = document.getElementById('live-modal');
+    document.getElementById('btn-live').addEventListener('click', () => { liveModal.classList.remove('hidden'); liveModal.classList.add('flex'); });
+    document.getElementById('live-close').addEventListener('click', () => { liveModal.classList.add('hidden'); liveModal.classList.remove('flex'); });
+    document.getElementById('live-connect').addEventListener('click', () => {
+      const url = document.getElementById('live-url').value.trim();
+      window.connecterLiveWS(url);
+    });
+    document.getElementById('live-test').addEventListener('click', () => {
+      const names = ['Awa_VIP', 'Moussa226', 'Fatim_225', 'DjenebaLive'];
+      const tiers = ['STANDARD', 'VIP', 'VVIP'];
+      const name = names[Math.floor(Math.random() * names.length)];
+      const tier = tiers[Math.floor(Math.random() * tiers.length)];
+      spawnFan(name, tier, true, 'Commentaire TikTok Live', FLOWER_PRICES[tier], 'auto', '');
+      showBouncerMsg(`📱 Test TikTok: ${name} rejoint le concert en ${tier}.`);
+    });
     document.getElementById('cam-close').addEventListener('click', () => { camModal.classList.add('hidden'); camModal.classList.remove('flex'); });
     document.querySelectorAll('.cam-choice').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -959,8 +1212,11 @@
       camera.lookAt(camLookTarget);
 
       // Animation barrière & bras du Gros Bras
-      const targetBarrierRot = barrierOpen ? -Math.PI * 0.42 : 0;
-      barrierPivot.rotation.y += (targetBarrierRot - barrierPivot.rotation.y) * 0.12;
+      barrierPivot.children.forEach((child, index) => {
+        if (!child.isGroup) return;
+        const targetDoorRot = barrierOpen ? (index === 0 ? 1.25 : -1.25) : 0;
+        child.rotation.y += (targetDoorRot - child.rotation.y) * 0.12;
+      });
       if (bouncerWave > 0) {
         bouncerWave = Math.max(0, bouncerWave - 0.03);
         if (bouncer.userData && bouncer.userData.armR) {
@@ -974,41 +1230,59 @@
       artistMesh.position.y = 1.4 + Math.abs(Math.sin(t * 4.8)) * 0.22;
       artistMesh.position.x = Math.sin(t * 1.4) * 1.9;
       artistMesh.rotation.y = Math.sin(t * 2.1) * 0.45;
+      artistMesh.rotation.z = Math.sin(t * 2.4) * 0.025;
       if (artistMesh.userData && artistMesh.userData.armL && artistMesh.userData.armR) {
         artistMesh.userData.armL.rotation.z = 0.2 + Math.sin(t * 6) * 0.45;
         artistMesh.userData.armR.rotation.z = -0.2 - Math.cos(t * 6) * 0.45;
       }
       djMesh.rotation.y = Math.sin(t * 3) * 0.3;
+      djMesh.rotation.z = Math.sin(t * 1.7) * 0.018;
+      if (djMesh.userData.armL && djMesh.userData.armR) {
+        djMesh.userData.armL.rotation.x = Math.sin(t * 5.2) * 0.22 - 0.15;
+        djMesh.userData.armR.rotation.x = -Math.sin(t * 5.2) * 0.22 - 0.15;
+      }
+      stageBeams.forEach((beam, i) => {
+        const sweep = Math.sin(t * (0.42 + i * 0.06) + i) * 0.75;
+        beam.beam.position.x = beam.baseX + sweep;
+        beam.beam.rotation.z = sweep * 0.22;
+        beam.beam.material.opacity = 0.026 + (Math.sin(t * 2.2 + i) + 1) * 0.012;
+        beam.light.intensity = 1.9 + (Math.sin(t * 1.8 + i * 0.9) + 1) * 0.55;
+        beam.light.target.position.x = sweep * 2;
+      });
       crowdFans.forEach((c, idx) => {
-        c.mesh.position.y = Math.abs(Math.sin(t * 5.4 + c.phase)) * 0.26;
-        c.mesh.rotation.y += Math.sin(t * 2 + idx) * 0.01;
+        c.mesh.position.y = Math.abs(Math.sin(t * (4.2 + (idx % 3) * 0.35) + c.phase)) * 0.24;
+        c.mesh.rotation.y += Math.sin(t * (1.4 + (idx % 4) * 0.12) + idx) * 0.004;
+        c.mesh.rotation.z = Math.sin(t * 2.2 + c.phase) * 0.012;
+        if (c.mesh.userData.armL && c.mesh.userData.armR) {
+          const lift = idx % 5 === 0 ? 1.15 : (idx % 3 === 0 ? 0.72 : 0.32);
+          c.mesh.userData.armL.rotation.z = 0.16 + Math.sin(t * 5.2 + c.phase) * lift;
+          c.mesh.userData.armR.rotation.z = -0.16 - Math.cos(t * 5.2 + c.phase) * lift;
+        }
       });
 
-      // Fans en file avec chrono 10 secondes & rétrogradation automatique
+      // Fans en file avec chrono 15 secondes & rétrogradation automatique
       const nowMs = Date.now();
       for (let i = activeFans.length - 1; i >= 0; i--) {
         const f = activeFans[i];
         if (f.state === 'approaching') {
           f.mesh.position.z -= 0.045;
+          f.mesh.position.y = Math.abs(Math.sin(nowMs * 0.006 + i)) * 0.018;
+          if (f.mesh.userData.armL && f.mesh.userData.armR) {
+            f.mesh.userData.armL.rotation.z = 0.14 + Math.sin(nowMs * 0.008 + i) * 0.12;
+            f.mesh.userData.armR.rotation.z = -0.14 - Math.sin(nowMs * 0.008 + i) * 0.12;
+          }
           if (f.mesh.position.z <= f.targetZ) {
             f.state = 'waiting';
-            f.waitEndTime = nowMs + 10000;
-            showBouncerMsg(`⏳ ${f.name} devant la porte : 10s pour envoyer ${f.required}🌸 (${f.tier}) !`);
+            f.waitEndTime = nowMs + 15000;
+            showBouncerMsg(`⏳ ${f.name} devant la porte : 15 secondes pour envoyer des fleurs !`);
           }
         } else if (f.state === 'waiting') {
+          f.mesh.rotation.z = Math.sin(nowMs * 0.004 + i) * 0.008;
           const leftSec = Math.ceil((f.waitEndTime - nowMs) / 1000);
           if (leftSec > 0) {
-            if (f.flowers >= f.required && f.accepted) {
-              f.finalAccepted = true;
-              if (!f.stampShown) { f.mesh.add(makeStampSprite(true)); f.stampShown = true; }
-              showBouncerMsg(`✅ ${f.name} validé en ${f.tier} (${f.flowers}🌸) ! Rentre !`);
-              speakText(`${f.name}, c'est validé pour ${f.tier}. Rentre au stade !`, 'bouncer');
-              sfxEnter(f.tier);
-              barrierOpen = true;
-              f.state = 'entering';
-            }
+            showBouncerMsg(`⏳ ${f.name} : ${leftSec}s restantes • ${f.flowers}🌸 envoyée(s)`);
           } else {
-            // Temps de 10 secondes écoulé : rétrogradation si possible, sinon rejet avec raison
+            // Temps écoulé : rétrogradation selon le total réel de fleurs, sinon refus
             if (f.flowers >= 5) {
               const granted = f.flowers >= 20 ? 'VVIP' : (f.flowers >= 10 ? 'VIP' : 'STANDARD');
               f.finalAccepted = true;
@@ -1030,6 +1304,7 @@
             }
           }
         } else if (f.state === 'entering') {
+          f.mesh.position.y = Math.abs(Math.sin(nowMs * 0.012 + i)) * 0.04;
           f.mesh.position.z -= 0.09;
           if (f.mesh.position.z < -8) {
             scene.remove(f.mesh);
