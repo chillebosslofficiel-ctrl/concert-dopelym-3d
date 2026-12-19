@@ -105,6 +105,7 @@
           <button id="btn-open-music" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-sky-300 active:scale-95">🎵 Sons/ZIP</button>
           <button id="btn-dj-fx" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-fuchsia-300 active:scale-95">🎛️ DJ FX</button>
           <button id="btn-live" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-pink-300 active:scale-95">📱 TikTok Live</button>
+          <button id="btn-screen-menu" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-cyan-300 active:scale-95">🖥️ Écrans géants</button>
           <button id="btn-zoom-in" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-white active:scale-95">＋</button>
           <button id="btn-zoom-out" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-white active:scale-95">－</button>
         </div>
@@ -139,6 +140,24 @@
         <button data-cam="podium" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🎤 Podium Central (DØPELYM)</button>
         <button data-cam="dj" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🎧 Cabine DJ</button>
         <button data-cam="aerial" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🦅 Vue Aérienne</button>
+        <button data-cam="sign" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">📣 Pancarte DØPELYM</button>
+        <button data-cam="city" class="cam-choice glass rounded-xl py-2.5 px-3 text-left text-xs font-bold text-white hover:bg-orange-500/20">🌆 Grande Ville</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sélecteur des écrans géants -->
+  <div id="screen-modal" class="hidden fixed inset-0 z-30 items-center justify-center bg-black/50 p-4">
+    <div class="glass rounded-3xl p-4 w-full max-w-xs border border-cyan-400/40">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm font-black text-cyan-300">🖥️ Écrans géants</div>
+        <button id="screen-close" class="text-slate-300 text-lg font-bold px-2">×</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button data-screen="inside" class="screen-choice glass rounded-xl py-3 px-2 text-xs font-bold text-emerald-300">🏟️ Intérieur / Show</button>
+        <button data-screen="stage" class="screen-choice glass rounded-xl py-3 px-2 text-xs font-bold text-orange-300">🎤 Scène</button>
+        <button data-screen="queue" class="screen-choice glass rounded-xl py-3 px-2 text-xs font-bold text-amber-300">🚪 File d'attente</button>
+        <button data-screen="city" class="screen-choice glass rounded-xl py-3 px-2 text-xs font-bold text-sky-300">🌆 Grande Ville</button>
       </div>
     </div>
   </div>
@@ -490,6 +509,95 @@
     topBeam.position.set(0, 8.2, 0);
     scene.add(topBeam);
 
+    // Deux écrans géants fixés sur les piliers
+    const giantScreens = [];
+    function drawGiantScreen(canvas, mode, t = 0) {
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#09070b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#f97316'; ctx.font = '900 54px Inter, sans-serif'; ctx.textAlign = 'center';
+      if (mode === 'stage') {
+        ctx.fillText('DØPELYM LIVE', 256, 95);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(70, 145, 372, 18);
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(256, 215 + Math.sin(t) * 12, 42, 0, Math.PI * 2); ctx.fill();
+      } else if (mode === 'queue') {
+        ctx.fillText('FILE D\'ATTENTE', 256, 95);
+        ctx.fillStyle = '#fff'; ctx.font = '700 38px Inter, sans-serif';
+        ctx.fillText(`${queueCount} personne(s)`, 256, 180);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(74, 235, Math.max(30, 364 * Math.min(1, queueCount / 20)), 18);
+      } else if (mode === 'city') {
+        ctx.fillText('BOUAKE • LIVE', 256, 95);
+        ctx.fillStyle = '#38bdf8';
+        for (let i = 0; i < 7; i++) ctx.fillRect(40 + i * 64, 155 + (i % 3) * 18, 48, 95 - (i % 3) * 18);
+      } else {
+        ctx.fillText('SHOW EN COURS', 256, 76);
+        ctx.fillStyle = '#f97316'; ctx.fillRect(75, 112, 362, 10);
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(256, 210, 58, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde68a'; ctx.font = '900 32px Inter, sans-serif'; ctx.fillText('DØPELYM', 256, 220);
+      }
+    }
+
+    let giantScreenMode = 'inside';
+    [-4.2, 4.2].forEach((x) => {
+      const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 320;
+      drawGiantScreen(canvas, giantScreenMode);
+      const tex = new THREE.CanvasTexture(canvas);
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.05, 1.28),
+        new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })
+      );
+      screen.position.set(x, 5.15, 1.12);
+      if (x > 0) screen.rotation.y = -0.08;
+      else screen.rotation.y = 0.08;
+      scene.add(screen);
+      giantScreens.push({ canvas, tex, screen });
+    });
+
+    function setGiantScreenMode(mode) {
+      giantScreenMode = mode;
+      giantScreens.forEach(({ canvas, tex }) => { drawGiantScreen(canvas, mode); tex.needsUpdate = true; });
+      showBouncerMsg(`🖥️ Écrans géants : ${mode === 'inside' ? 'Intérieur / Show' : mode === 'stage' ? 'Scène' : mode === 'queue' ? 'File d’attente' : 'Grande Ville'}`);
+    }
+
+    // Grande ville autour du lieu du concert
+    const cityGroup = new THREE.Group();
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x171820, roughness: 0.72 });
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(24, 180), roadMat);
+    road.rotation.x = -Math.PI / 2; road.position.set(24, 0.015, -20); cityGroup.add(road);
+    const buildingColors = [0x252938, 0x30364a, 0x4b4f5c, 0x20313a];
+    for (let i = 0; i < 28; i++) {
+      const left = i % 2 === 0;
+      const width = 3 + (i % 4) * 1.2;
+      const height = 4 + (i * 7 % 16);
+      const depth = 4 + (i % 3) * 1.5;
+      const building = new THREE.Mesh(
+        new THREE.BoxGeometry(width, height, depth),
+        new THREE.MeshStandardMaterial({ color: buildingColors[i % buildingColors.length], roughness: 0.78, metalness: 0.08 })
+      );
+      building.position.set(left ? -28 - (i % 4) * 3 : 32 + (i % 4) * 3, height / 2, -75 + i * 4.8);
+      cityGroup.add(building);
+      for (let wy = 1.5; wy < height - 1; wy += 2.2) {
+        const win = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.9, 0.35),
+          new THREE.MeshBasicMaterial({ color: i % 5 === 0 ? 0xffc86b : 0x77b9ff })
+        );
+        win.position.set(building.position.x + (left ? width / 2 + 0.01 : -width / 2 - 0.01), wy, building.position.z);
+        win.rotation.y = left ? Math.PI / 2 : -Math.PI / 2;
+        cityGroup.add(win);
+      }
+    }
+    scene.add(cityGroup);
+
+    const cityCars = [];
+    for (let i = 0; i < 12; i++) {
+      const car = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.55, 2.8),
+        new THREE.MeshStandardMaterial({ color: [0xef4444, 0x38bdf8, 0xf8fafc, 0xfacc15][i % 4], roughness: 0.35, metalness: 0.25 })
+      );
+      car.position.set(21 + (i % 2) * 5, 0.34, -82 + i * 14);
+      cityGroup.add(car);
+      cityCars.push({ mesh: car, speed: 0.09 + (i % 4) * 0.018 });
+    }
+
     // Affiche lumineuse au-dessus de l'entrée
     const bannerCanvas = document.createElement('canvas');
     bannerCanvas.width = 1024; bannerCanvas.height = 256;
@@ -796,7 +904,7 @@
       ctx.font = '900 38px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(accepted ? 'ACCEPTÉ' : 'REFUSÉ', 0, 2);
+      ctx.fillText(accepted ? 'ACCEPTÉ' : 'REJETÉ', 0, 2);
       ctx.restore();
       const tex = new THREE.CanvasTexture(cv);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
@@ -871,6 +979,14 @@
         existing.targetZ = Math.max(2.3, existing.targetZ - 2.1);
         existing.flowers = userFlowers;
         existing.accepted = accepted;
+        existing.tier = tier;
+        existing.required = Math.max(required, userFlowers >= 20 ? 20 : userFlowers >= 10 ? 10 : 5);
+        if (existing.profileSprite) {
+          existing.mesh.remove(existing.profileSprite);
+          existing.profileSprite = makeProfileSprite(existing.title, `${tier} • ${userFlowers} / ${existing.required} fleurs`, existing.avatarSprite || null, comment);
+          existing.mesh.add(existing.profileSprite);
+        }
+        showBouncerMsg(`🌸 ${name} : ${userFlowers} / ${existing.required} fleurs`);
         return;
       }
 
@@ -888,7 +1004,7 @@
         hair: [0x080604, 0x24130a, 0x3b1f12][nameSeed % 3]
       });
       const title = `${gender === 'F' ? '♀' : '♂'} ${name}`;
-      const sub = `${tier} • ${userFlowers}🌸`;
+      const sub = `${tier} • ${userFlowers} / ${required} fleurs`;
       const profileSprite = makeProfileSprite(title, sub, null, comment);
       mesh.add(profileSprite);
 
@@ -897,8 +1013,12 @@
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
+          const profile = activeFans.find(fan => fan.mesh === mesh);
+          if (profile) profile.avatarSprite = img;
           mesh.remove(profileSprite);
-          mesh.add(makeProfileSprite(title, sub, img, comment));
+          const updatedProfile = makeProfileSprite(title, sub, img, comment);
+          mesh.add(updatedProfile);
+          if (profile) profile.profileSprite = updatedProfile;
         };
         img.src = avatarUrl;
       }
@@ -908,7 +1028,7 @@
       scene.add(mesh);
 
       activeFans.push({
-        name, tier, accepted, flowers: userFlowers, required, gender, mesh,
+        name, tier, accepted, flowers: userFlowers, required, gender, mesh, title, profileSprite, avatarSprite: null,
         state: 'approaching', targetZ: 2.3, waitEndTime: 0, finalAccepted: false, stampShown: false
       });
       queueCount++;
@@ -968,7 +1088,9 @@
       stadium: { pos: [0, 11.5, -5.5], look: [0, 2.0, -22],    label: 'Intérieur du Stade' },
       podium:  { pos: [0, 4.2, -13.5], look: [0, 2.8, -22],    label: 'Podium (DØPELYM)' },
       dj:      { pos: [0, 3.8, -20.5], look: [0, 2.4, -24.5],  label: 'Cabine DJ' },
-      aerial:  { pos: [0, 24, 2.5],    look: [0, 0, -14],      label: 'Vue Aérienne' }
+      aerial:  { pos: [0, 24, 2.5],    look: [0, 0, -14],      label: 'Vue Aérienne' },
+      sign:    { pos: [0, 8.8, 9.2],    look: [0, 8.2, 0],      label: 'Pancarte DØPELYM' },
+      city:    { pos: [42, 22, 28],     look: [0, 4, -22],      label: 'Grande Ville' }
     };
     let currentCamKey = 'gate';
     let zoomFactor = 1.0;
@@ -1150,6 +1272,16 @@
       showBouncerMsg(`📱 Test TikTok: ${name} rejoint le concert en ${tier}.`);
     });
     document.getElementById('cam-close').addEventListener('click', () => { camModal.classList.add('hidden'); camModal.classList.remove('flex'); });
+    const screenModal = document.getElementById('screen-modal');
+    document.getElementById('btn-screen-menu').addEventListener('click', () => { screenModal.classList.remove('hidden'); screenModal.classList.add('flex'); });
+    document.getElementById('screen-close').addEventListener('click', () => { screenModal.classList.add('hidden'); screenModal.classList.remove('flex'); });
+    document.querySelectorAll('.screen-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setGiantScreenMode(btn.dataset.screen);
+        screenModal.classList.add('hidden'); screenModal.classList.remove('flex');
+      });
+    });
+
     document.querySelectorAll('.cam-choice').forEach(btn => {
       btn.addEventListener('click', () => {
         setCameraView(btn.dataset.cam);
@@ -1249,6 +1381,15 @@
         beam.light.intensity = 1.9 + (Math.sin(t * 1.8 + i * 0.9) + 1) * 0.55;
         beam.light.target.position.x = sweep * 2;
       });
+      cityCars.forEach((car, i) => {
+        car.mesh.position.z += car.speed;
+        if (car.mesh.position.z > 58) car.mesh.position.z = -82;
+      });
+      if (giantScreenMode === 'inside' || giantScreenMode === 'stage') {
+        giantScreens.forEach(({ canvas, tex }) => { drawGiantScreen(canvas, giantScreenMode, t); tex.needsUpdate = true; });
+      } else if (giantScreenMode === 'queue') {
+        giantScreens.forEach(({ canvas, tex }) => { drawGiantScreen(canvas, giantScreenMode, t); tex.needsUpdate = true; });
+      }
       crowdFans.forEach((c, idx) => {
         c.mesh.position.y = Math.abs(Math.sin(t * (4.2 + (idx % 3) * 0.35) + c.phase)) * 0.24;
         c.mesh.rotation.y += Math.sin(t * (1.4 + (idx % 4) * 0.12) + idx) * 0.004;
@@ -1316,7 +1457,8 @@
             barrierOpen = false;
           }
         } else if (f.state === 'leaving') {
-          f.mesh.rotation.y = 0;
+          f.mesh.rotation.y = -Math.PI * 0.12;
+          f.mesh.position.x += 0.13;
           f.mesh.position.z += 0.09;
           if (f.mesh.position.z > 14) {
             scene.remove(f.mesh);
