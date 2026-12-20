@@ -73,10 +73,10 @@
       </div>
     </div>
 
-    <!-- Bulle compacte Gros Bras / Chrono 15s -->
+    <!-- Message de contrôle -->
     <div id="toast-wrap" class="flex justify-center mt-1">
       <div id="bouncer-msg" class="glass rounded-xl px-3 py-1.5 text-center text-[11px] font-semibold text-amber-50 max-w-xs shadow-lg">
-        Prêt ! 5🌸 Standard • 10🌸 VIP • 20🌸 VVIP
+        Accès au concert selon le respect dans les commentaires.
       </div>
     </div>
 
@@ -86,21 +86,20 @@
       <div id="drawer-panel" class="hidden glass rounded-2xl p-2.5 pointer-events-auto max-w-md mx-auto w-full flex flex-col gap-2">
         <div class="grid grid-cols-3 gap-1.5">
           <button id="btn-std" class="std-btn rounded-xl py-2 px-1 text-center active:scale-95 transition">
-            <div class="text-[9px] font-bold uppercase text-slate-200">Standard • 5🌸</div>
-            <div class="text-[11px] font-black text-white">5 000 F</div>
+            <div class="text-[9px] font-bold uppercase text-slate-200">Comment poli</div>
+            <div class="text-[11px] font-black text-white">Test accès</div>
           </button>
           <button id="btn-vip" class="fire-btn rounded-xl py-2 px-1 text-center active:scale-95 transition">
-            <div class="text-[9px] font-bold uppercase text-orange-100">VIP • 10🌸</div>
-            <div class="text-[11px] font-black text-white">10 000 F</div>
+            <div class="text-[9px] font-bold uppercase text-orange-100">Question polie</div>
+            <div class="text-[11px] font-black text-white">Test réponse</div>
           </button>
           <button id="btn-vvip" class="gold-btn rounded-xl py-2 px-1 text-center active:scale-95 transition">
-            <div class="text-[9px] font-bold uppercase text-amber-100">VVIP • 20🌸</div>
-            <div class="text-[11px] font-black text-white">15 000 F</div>
+            <div class="text-[9px] font-bold uppercase text-amber-100">Message agressif</div>
+            <div class="text-[11px] font-black text-white">Test rejet</div>
           </button>
         </div>
         <div class="flex items-center justify-center gap-1.5 flex-wrap">
           <button id="btn-open-msg" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-white active:scale-95">💬 Comment</button>
-          <button id="btn-refuse" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-rose-300 active:scale-95">✋ Rejet (2🌸)</button>
           <button id="btn-artist-talk" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-amber-300 active:scale-95">🎤 Artiste</button>
           <button id="btn-open-music" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-sky-300 active:scale-95">🎵 Sons/ZIP</button>
           <button id="btn-dj-fx" class="glass rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-fuchsia-300 active:scale-95">🎛️ DJ FX</button>
@@ -187,7 +186,7 @@
       </div>
       <div class="text-[11px] leading-relaxed text-slate-200 mb-3">
         Le navigateur ne peut pas lire directement le chat privé TikTok. Utilise une passerelle Live autorisée qui envoie les commentaires en WebSocket <b>wss://</b> ou cette passerelle locale <b>ws://localhost:8765</b>.<br>
-        Format attendu: <span class="text-pink-200">{ type, user, comment, tier, flowers, gender }</span>
+        Seuls les commentaires sont évalués; cadeaux et fleurs n’influencent pas l’accès. Format: <span class="text-pink-200">{ type, user, comment, gender, avatar }</span>
       </div>
       <input id="live-url" type="text" placeholder="ws://localhost:8765" value="ws://localhost:8765" class="w-full rounded-xl bg-black/50 border border-pink-500/30 px-3 py-2.5 text-sm text-white outline-none mb-2.5" />
       <button id="live-connect" class="fire-btn w-full rounded-xl py-2.5 text-sm font-black text-white">Connecter les commentaires</button>
@@ -203,19 +202,11 @@
         <button id="modal-close" class="text-slate-300 text-lg font-bold px-2">×</button>
       </div>
       <input id="input-user" type="text" placeholder="Pseudo (ex: Moussa226 ou Awa_VIP)" class="w-full rounded-xl bg-black/50 border border-orange-500/30 px-3 py-2.5 text-sm text-white outline-none mb-2.5" />
-      <input id="input-comment" type="text" placeholder="Message ou question (ex: C'est combien VIP ?)" class="w-full rounded-xl bg-black/50 border border-orange-500/30 px-3 py-2.5 text-sm text-white outline-none mb-2.5" />
-      <div class="grid grid-cols-2 gap-2 mb-2.5">
-        <select id="input-gender" class="rounded-xl bg-black/50 border border-orange-500/30 px-2.5 py-2.5 text-xs text-white outline-none">
-          <option value="auto" selected>Auto (Fille/Garçon)</option>
-          <option value="M">Garçon</option>
-          <option value="F">Fille</option>
-        </select>
-        <input id="input-flowers" type="number" min="0" value="10" placeholder="Fleurs" class="rounded-xl bg-black/50 border border-orange-500/30 px-2.5 py-2.5 text-xs text-white outline-none" />
-      </div>
-      <select id="input-tier" class="w-full rounded-xl bg-black/50 border border-orange-500/30 px-3 py-2.5 text-sm text-white outline-none mb-3">
-        <option value="STANDARD">STANDARD — 5 000 FCFA (5 🌸)</option>
-        <option value="VIP" selected>VIP — 10 000 FCFA (10 🌸)</option>
-        <option value="VVIP">VVIP — 15 000 FCFA (20 🌸)</option>
+      <textarea id="input-comment" rows="3" placeholder="Écris un commentaire respectueux..." class="w-full rounded-xl bg-black/50 border border-orange-500/30 px-3 py-2.5 text-sm text-white outline-none mb-2.5 resize-none"></textarea>
+      <select id="input-gender" class="w-full rounded-xl bg-black/50 border border-orange-500/30 px-2.5 py-2.5 text-xs text-white outline-none mb-3">
+        <option value="auto" selected>Auto (Fille/Garçon)</option>
+        <option value="M">Garçon</option>
+        <option value="F">Fille</option>
       </select>
       <button id="modal-send" class="fire-btn w-full rounded-xl py-2.5 text-sm font-black text-white">Envoyer dans la file</button>
     </div>
@@ -293,7 +284,6 @@
       }
       return audioCtx;
     }
-    const FLOWER_PRICES = { STANDARD: 5, VIP: 10, VVIP: 20 };
     const FEMALE_HINTS = ['awa', 'fatim', 'fatou', 'sali', 'nadia', 'aminata', 'mariam', 'kadi', 'aicha', 'aïcha', 'bintou', 'chloe', 'sarah', 'marie', 'laura', 'ines', 'yasmine', 'rachel', 'divine', 'grace', 'grâce', 'diane', 'mireille', 'rose', 'belle', 'miss', 'queen', 'fille', 'princesse'];
 
     function detectGender(name, forced = 'auto') {
@@ -318,26 +308,39 @@
         window.speechSynthesis.speak(u);
       } catch (e) {}
     }
-    function answerQuestion(comment, tier) {
+    function evaluateComment(comment) {
+      const normalized = (comment || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+      const disrespectfulPatterns = [
+        /\b(connard|connasse|con|conne|salope|pute|encule|enculee|batard|batarde|fdp|ntm|tg|abruti|imbecile)\b/,
+        /\b(ferme ta gueule|ta gueule|va te faire foutre)\b/,
+        /\b(tu es nul|t'es nul|vous etes nuls)\b/
+      ];
+      if (!normalized) return { accepted: false, reason: 'Aucun commentaire respectueux reçu.' };
+      if (disrespectfulPatterns.some(pattern => pattern.test(normalized))) {
+        return { accepted: false, reason: 'Le commentaire contient des insultes ou des propos agressifs.' };
+      }
+      return { accepted: true, reason: 'Commentaire respectueux.' };
+    }
+
+    function answerQuestion(comment) {
       const c = (comment || '').toLowerCase().trim();
       if (!c) return null;
-      if (/(prix|combien|ticket|fleur|payer|standard|vip|vvip)/.test(c)) {
-        return `Standard c'est 5 fleurs, VIP c'est 10 fleurs et VVIP c'est 20 fleurs !`;
-      }
       if (/(bonjour|salut|bonsoir|hello|cc|coucou|yo)/.test(c)) {
-        return `Salut ! Avance jusqu’à moi et envoie tes fleurs en 15 secondes !`;
+        return `Bonjour ! Merci pour ton message, avance et profite du concert.`;
       }
-      if (/(heure|quand|date|jour)/.test(c)) return `Le concert est en live maintenant ! Avance dans la file.`;
-      if (/(où|ou |lieu|stade|bouake|bouaké)/.test(c)) return `On est devant le stade Hôtel de Ville de Bouaké !`;
-      if (/(dopelym|artiste|dj|musique|son)/.test(c)) return `DØPELYM met le feu sur le podium avec le DJ !`;
-      if (c.includes('?')) {
-        return `Tu as 15 secondes devant moi pour envoyer tes fleurs : 5 pour Standard, 10 pour VIP, 20 pour VVIP !`;
-      }
-      return `Bien reçu ! Avance jusqu'à la barrière avec tes fleurs.`;
+      if (/(heure|quand|date|jour)/.test(c)) return `Le concert est en direct maintenant. Bienvenue !`;
+      if (/(où|ou |lieu|stade|bouake|bouaké)/.test(c)) return `Nous sommes au stade de l’Hôtel de Ville de Bouaké. Bienvenue !`;
+      if (/(dopelym|artiste|dj|musique|son)/.test(c)) return `DØPELYM est sur scène avec le DJ. Bon concert !`;
+      if (c.includes('?')) return `Merci pour ta question. Le concert est en direct, bienvenue dans la salle !`;
+      return `Merci pour ton commentaire respectueux. Bienvenue au concert !`;
     }
-    function sfxEnter(tier) {
-      playTone(tier === 'VVIP' ? 660 : 520, 0.14, 'triangle', 0.09);
-      setTimeout(() => playTone(tier === 'VVIP' ? 880 : 680, 0.22, 'triangle', 0.08), 120);
+    function sfxEnter() {
+      playTone(520, 0.14, 'triangle', 0.09);
+      setTimeout(() => playTone(680, 0.22, 'triangle', 0.08), 120);
     }
     function sfxRefuse() {
       playTone(170, 0.18, 'sawtooth', 0.09);
@@ -411,7 +414,7 @@
 
     const ARTIST_LINES = [
       "Bouaké est-ce que vous êtes là ? Faites du bruit pour le concert !",
-      "Les VVIP devant, les VIP sur les côtés, on met le feu au stade !",
+      "Tout le monde est prêt ? On met le feu au stade !",
       "DJ envoie la basse ! Qui est encore dehors avec le gros bras ?",
       "Ce soir c'est DØPELYM en live, tout le monde saute les mains en l'air !"
     ];
@@ -953,7 +956,7 @@
       stadiumGroup.add(f);
       crowdFans.push({ mesh: f, phase: i * 0.6 });
     }
-    // --- 5. FILE D'ATTENTE & CHRONO 15 SECONDES ---
+    // --- 5. FILE D'ATTENTE & MODÉRATION DES COMMENTAIRES ---
     const activeFans = [];
     let enteredCount = 0;
     let queueCount = 0;
@@ -962,12 +965,19 @@
     const NAMES = ['Moussa226', 'Awa_VIP', 'Kader_Bobo', 'Fatim_225', 'IbrahimX', 'Aminata', 'Youssef_DJ', 'Mariam'];
     const randomName = () => NAMES[Math.floor(Math.random() * NAMES.length)];
 
-    function spawnFan(name, tier, accepted, comment = '', flowers = null, forcedGender = 'auto', avatarUrl = '') {
-      const gender = detectGender(name, forcedGender);
-      const required = FLOWER_PRICES[tier] || 5;
-      const userFlowers = flowers === null ? (accepted ? required : 0) : Number(flowers);
+    function updateFanProfile(fan, subtitle) {
+      fan.profileStatus = subtitle;
+      if (fan.profileSprite) fan.mesh.remove(fan.profileSprite);
+      fan.profileSprite = makeProfileSprite(fan.title, subtitle, fan.avatarSprite, fan.comment);
+      fan.mesh.add(fan.profileSprite);
+    }
 
-      const reply = answerQuestion(comment, tier);
+    function spawnFan(name, comment = '', forcedGender = 'auto', avatarUrl = '') {
+      const gender = detectGender(name, forcedGender);
+      const moderation = evaluateComment(comment);
+      const reply = moderation.accepted
+        ? answerQuestion(comment)
+        : 'Ici, on se respecte. Ton commentaire ne permet pas l’accès au concert.';
       if (reply) {
         showBouncerMsg(`🛡️ Gros Bras à ${name} : "${reply}"`);
         speakText(reply, 'bouncer');
@@ -976,26 +986,18 @@
       const key = (name || '').toLowerCase().trim();
       const existing = activeFans.find(f => f.name.toLowerCase() === key && (f.state === 'waiting' || f.state === 'approaching'));
       if (existing) {
-        existing.targetZ = Math.max(2.3, existing.targetZ - 2.1);
-        existing.flowers = userFlowers;
-        existing.accepted = accepted;
-        existing.tier = tier;
-        existing.required = Math.max(required, userFlowers >= 20 ? 20 : userFlowers >= 10 ? 10 : 5);
-        if (existing.profileSprite) {
-          existing.mesh.remove(existing.profileSprite);
-          existing.profileSprite = makeProfileSprite(existing.title, `${tier} • ${userFlowers} / ${existing.required} fleurs`, existing.avatarSprite || null, comment);
-          existing.mesh.add(existing.profileSprite);
-        }
-        showBouncerMsg(`🌸 ${name} : ${userFlowers} / ${existing.required} fleurs`);
+        existing.comment = comment;
+        existing.moderation = moderation;
+        updateFanProfile(existing, 'COMMENTAIRE EN CONTRÔLE');
+        showBouncerMsg(`💬 ${name} : commentaire reçu, contrôle du respect en cours.`);
         return;
       }
 
-      const colorMap = { STANDARD: gender === 'F' ? 0xdb2777 : 0x334155, VIP: 0xea580c, VVIP: 0xf59e0b };
       const skinTones = [0x2d1a10, 0x3f2617, 0x573419, 0x704329, 0x855738];
       const nameSeed = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
       const mesh = createRealisticHuman({
         skin: skinTones[nameSeed % skinTones.length],
-        top: colorMap[tier] || [0x334155, 0x166534, 0x7c3aed, 0x0369a1][nameSeed % 4],
+        top: [0x334155, 0x166534, 0x7c3aed, 0x0369a1, 0x9a3412][nameSeed % 5],
         pants: [0x0f172a, 0x1c1917, 0x450a0a, 0x312e81][nameSeed % 4],
         shoes: [0x09090b, 0xfafafa, 0x1c1917][nameSeed % 3],
         gender,
@@ -1004,7 +1006,7 @@
         hair: [0x080604, 0x24130a, 0x3b1f12][nameSeed % 3]
       });
       const title = `${gender === 'F' ? '♀' : '♂'} ${name}`;
-      const sub = `${tier} • ${userFlowers} / ${required} fleurs`;
+      const sub = 'COMMENTAIRE EN CONTRÔLE';
       const profileSprite = makeProfileSprite(title, sub, null, comment);
       mesh.add(profileSprite);
 
@@ -1014,11 +1016,13 @@
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           const profile = activeFans.find(fan => fan.mesh === mesh);
-          if (profile) profile.avatarSprite = img;
-          mesh.remove(profileSprite);
-          const updatedProfile = makeProfileSprite(title, sub, img, comment);
-          mesh.add(updatedProfile);
-          if (profile) profile.profileSprite = updatedProfile;
+          if (profile) {
+            profile.avatarSprite = img;
+            updateFanProfile(profile, profile.profileStatus);
+          } else {
+            mesh.remove(profileSprite);
+            mesh.add(makeProfileSprite(title, sub, img, comment));
+          }
         };
         img.src = avatarUrl;
       }
@@ -1028,8 +1032,8 @@
       scene.add(mesh);
 
       activeFans.push({
-        name, tier, accepted, flowers: userFlowers, required, gender, mesh, title, profileSprite, avatarSprite: null,
-        state: 'approaching', targetZ: 2.3, waitEndTime: 0, finalAccepted: false, stampShown: false
+        name, comment, moderation, gender, mesh, title, profileSprite, avatarSprite: null,
+        profileStatus: sub, state: 'approaching', targetZ: 2.3, finalAccepted: false, stampShown: false
       });
       queueCount++;
       document.getElementById('stat-queue').textContent = queueCount;
@@ -1054,27 +1058,13 @@
         try {
           const d = JSON.parse(ev.data);
           const messageType = String(d.type || '').toLowerCase();
-          const isChat = ['chat', 'comment', 'message'].includes(messageType) || Boolean(d.comment);
-          const isGift = ['gift', 'cadeau'].includes(String(d.type || '').toLowerCase());
-          if (!isChat && !isGift) return;
+          const isChat = ['chat', 'comment', 'message'].includes(messageType);
+          if (!isChat) return;
 
           const name = String(d.user || d.username || d.uniqueId || d.nickname || d.name || '').trim();
           if (!name) return;
-          const comment = String(d.comment || d.message || (isGift ? `A offert ${d.giftName || 'un cadeau'} !` : ''));
-          const giftCount = Number(d.repeatCount || d.count || d.giftCount || 1);
-          const coinValue = Number(d.diamondCount || d.diamondCountPerGift || d.coins || d.value || 0);
-          let flowers = d.flowers == null ? null : Number(d.flowers);
-          let tier = String(d.tier || '').toUpperCase();
-
-          if (!tier && isGift) {
-            if (coinValue >= 20 || giftCount >= 3) tier = 'VVIP';
-            else if (coinValue >= 10 || giftCount >= 2) tier = 'VIP';
-            else tier = 'STANDARD';
-          }
-          if (!tier) tier = 'STANDARD';
-          if (flowers == null) flowers = FLOWER_PRICES[tier] || 5;
-
-          spawnFan(name, tier, true, comment, flowers, d.gender || 'auto', d.avatar || d.profilePictureUrl || d.avatarUrl || '');
+          const comment = String(d.comment || d.message || '');
+          spawnFan(name, comment, d.gender || 'auto', d.avatar || d.profilePictureUrl || d.avatarUrl || '');
         } catch (e) {
           showBouncerMsg('⚠️ Message Live illisible. Vérifie le format du relais.');
         }
@@ -1224,15 +1214,14 @@
     document.getElementById('btn-toggle-drawer').addEventListener('click', () => { drawerPanel.classList.toggle('hidden'); });
 
     document.getElementById('btn-welcome').addEventListener('click', () => {
-      const msg = "Bienvenue au concert de DØPELYM ! Avance dans la file jusqu'au gros bras. Tu as 15 secondes pour envoyer tes fleurs : 5 pour Standard, 10 pour VIP, 20 pour VVIP. Moins de 5 fleurs entraîne un refus.";
+      const msg = "Bienvenue au concert de DØPELYM ! L'accès est ouvert aux personnes qui commentent avec respect. Les insultes et propos agressifs sont refusés.";
       showBouncerMsg(`👋 ${msg}`);
       speakText(msg, 'bouncer');
     });
 
-    document.getElementById('btn-std').addEventListener('click', () => spawnFan(randomName(), 'STANDARD', true, '', 5));
-    document.getElementById('btn-vip').addEventListener('click', () => spawnFan(randomName(), 'VIP', true, '', 10));
-    document.getElementById('btn-vvip').addEventListener('click', () => spawnFan(randomName(), 'VVIP', true, '', 20));
-    document.getElementById('btn-refuse').addEventListener('click', () => spawnFan(randomName(), 'VIP', false, 'Je peux rentrer ?', 2));
+    document.getElementById('btn-std').addEventListener('click', () => spawnFan(randomName(), 'Bonsoir, merci pour ce beau concert !'));
+    document.getElementById('btn-vip').addEventListener('click', () => spawnFan(randomName(), 'Bonjour, où se trouve la scène ?'));
+    document.getElementById('btn-vvip').addEventListener('click', () => spawnFan(randomName(), 'Tu es nul, ferme ta gueule !'));
     document.getElementById('btn-artist-talk').addEventListener('click', () => artistHype());
     document.getElementById('btn-zoom-in').addEventListener('click', () => { zoomFactor = Math.max(0.55, zoomFactor - 0.15); });
     document.getElementById('btn-zoom-out').addEventListener('click', () => { zoomFactor = Math.min(2.2, zoomFactor + 0.15); });
@@ -1265,11 +1254,9 @@
     });
     document.getElementById('live-test').addEventListener('click', () => {
       const names = ['Awa_VIP', 'Moussa226', 'Fatim_225', 'DjenebaLive'];
-      const tiers = ['STANDARD', 'VIP', 'VVIP'];
       const name = names[Math.floor(Math.random() * names.length)];
-      const tier = tiers[Math.floor(Math.random() * tiers.length)];
-      spawnFan(name, tier, true, 'Commentaire TikTok Live', FLOWER_PRICES[tier], 'auto', '');
-      showBouncerMsg(`📱 Test TikTok: ${name} rejoint le concert en ${tier}.`);
+      spawnFan(name, 'Bonsoir, je suis heureux de participer au concert !');
+      showBouncerMsg(`📱 Test TikTok: commentaire respectueux de ${name}.`);
     });
     document.getElementById('cam-close').addEventListener('click', () => { camModal.classList.add('hidden'); camModal.classList.remove('flex'); });
     const screenModal = document.getElementById('screen-modal');
@@ -1296,10 +1283,8 @@
     document.getElementById('modal-send').addEventListener('click', () => {
       const name = document.getElementById('input-user').value.trim() || randomName();
       const comment = document.getElementById('input-comment').value.trim();
-      const tier = document.getElementById('input-tier').value;
       const gender = document.getElementById('input-gender').value;
-      const flowers = Number(document.getElementById('input-flowers').value || 0);
-      spawnFan(name, tier, true, comment, flowers, gender);
+      spawnFan(name, comment, gender);
       document.getElementById('input-user').value = '';
       document.getElementById('input-comment').value = '';
       msgModal.classList.add('hidden'); msgModal.classList.remove('flex');
@@ -1413,38 +1398,28 @@
             f.mesh.userData.armR.rotation.z = -0.14 - Math.sin(nowMs * 0.008 + i) * 0.12;
           }
           if (f.mesh.position.z <= f.targetZ) {
-            f.state = 'waiting';
-            f.waitEndTime = nowMs + 15000;
-            showBouncerMsg(`⏳ ${f.name} devant la porte : 15 secondes pour envoyer des fleurs !`);
-          }
-        } else if (f.state === 'waiting') {
-          f.mesh.rotation.z = Math.sin(nowMs * 0.004 + i) * 0.008;
-          const leftSec = Math.ceil((f.waitEndTime - nowMs) / 1000);
-          if (leftSec > 0) {
-            showBouncerMsg(`⏳ ${f.name} : ${leftSec}s restantes • ${f.flowers}🌸 envoyée(s)`);
-          } else {
-            // Temps écoulé : rétrogradation selon le total réel de fleurs, sinon refus
-            if (f.flowers >= 5) {
-              const granted = f.flowers >= 20 ? 'VVIP' : (f.flowers >= 10 ? 'VIP' : 'STANDARD');
-              f.finalAccepted = true;
+            f.finalAccepted = f.moderation.accepted;
+            if (f.finalAccepted) {
               if (!f.stampShown) { f.mesh.add(makeStampSprite(true)); f.stampShown = true; }
-              showBouncerMsg(`✅ Temps écoulé : ${f.name} passe en ${granted} (${f.flowers}🌸) et rentre !`);
-              speakText(`${f.name}, tes ${f.flowers} fleurs suffisent pour ${granted}. Rentre !`, 'bouncer');
-              sfxEnter(granted);
+              updateFanProfile(f, 'ACCÈS AUTORISÉ');
+              showBouncerMsg(`✅ ${f.name}, commentaire respectueux. Bienvenue au concert !`);
+              speakText(`${f.name}, merci de t'exprimer avec respect. Bienvenue au concert !`, 'bouncer');
+              sfxEnter();
               barrierOpen = true;
+              f.entryStartTime = nowMs;
               f.state = 'entering';
             } else {
-              f.finalAccepted = false;
               if (!f.stampShown) { f.mesh.add(makeStampSprite(false)); f.stampShown = true; }
-              const reason = `Temps écoulé ! Seulement ${f.flowers}🌸 envoyée(s) sur 5🌸 minimum pour entrer.`;
-              showBouncerMsg(`❌ ${f.name} rejeté : ${reason}`);
-              speakText(`${f.name} refusé. ${reason}`, 'bouncer');
+              updateFanProfile(f, 'ACCÈS REFUSÉ • REJETÉ');
+              showBouncerMsg(`❌ ${f.name}, accès refusé. ${f.moderation.reason}`);
+              speakText(`${f.name}, accès refusé. ${f.moderation.reason}`, 'bouncer');
               sfxRefuse();
               bouncerWave = 1.1;
               f.state = 'leaving';
             }
           }
         } else if (f.state === 'entering') {
+          if (nowMs - (f.entryStartTime || nowMs) < 900) continue;
           f.mesh.position.y = Math.abs(Math.sin(nowMs * 0.012 + i)) * 0.04;
           f.mesh.position.z -= 0.09;
           if (f.mesh.position.z < -8) {
